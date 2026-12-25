@@ -1,0 +1,24 @@
+name: 使用中遇到问题
+description: 告诉我们哪里没有按预期工作。请勿粘贴房间链接、凭据或私人数据。
+title: "[问题] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 工具
+      options: [首页, 版本对比, 帮我选, 截图打码, 都有空吗, 收齐了吗, 临时小屋, 其他]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 你操作了哪几步，结果如何？
+      description: 请用虚构数据举例。不要附上原始截图、收件箱地址或访问链接。
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 设备和浏览器（选填）
+      placeholder: 例如 iPhone 上的 Safari

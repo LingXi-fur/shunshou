@@ -1,0 +1,191 @@
+import { chromium } from '@playwright/test'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { zipSync, unzipSync, strToU8 } from 'fflate'
+import qr from 'qrcode'
+import assert from 'node:assert/strict'
+const origin = process.env.SHUNSHOU_BASE_URL || 'http://127.0.0.1:4278'
+if (!['localhost', '127.0.0.1'].includes(new URL(origin).hostname)) throw new Error('Local fixtures only')
+mkdirSync('work/screens', { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.BROWSER_BIN || undefined })
+let page
+const net = [],
+  errors = []
+const btn = (name) => page.getByRole('button', { name, exact: true })
+const click = async (name) => btn(name).click()
+const shot = (name) => page.screenshot({ path: 'work/screens/' + name + '.png', fullPage: true })
+const see = (text, timeout = 15000) => page.getByText(text, { exact: false }).first().waitFor({ timeout })
+const fixture = (name, base64) => ({
+  name,
+  mimeType: 'image/png',
+  buffer: Buffer.from(base64.split(',')[1], 'base64'),
+})
+const download = async (name) => {
+  const [dl] = await Promise.all([page.waitForEvent('download'), click(name)])
+  return readFileSync(await dl.path())
+}
+async function run(name, fn) {
+  if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return
+  try {
+    await fn()
+    console.log('PASS', name)
+  } catch (e) {
+    process.exitCode = 1
+    console.log('FAIL', name, e.message.slice(0, 250))
+    await shot(name + '-err')
+    console.log((await page.locator('main').innerText()).slice(-380))
+  }
+}
+try {
+  page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1150, height: 830 } })
+  page.setDefaultTimeout(13000)
+  await page.goto('about:blank')
+  const [src, edit] = await page.evaluate(
+    async (code) => {
+      const c = document.createElement('canvas')
+      c.width = 820
+      c.height = 410
+      const x = c.getContext('2d')
+      x.fillStyle = 'white'
+      x.fillRect(0, 0, c.width, c.height)
+      x.fillStyle = '#1b2444'
+      x.font = 'bold 32px Arial'
+      x.fillText('Contact / Example', 36, 70)
+      x.font = '32px Arial'
+      x.fillText('138 0013 8000', 36, 161)
+      x.fillText('test@example.org', 36, 233)
+      x.fillText('A public message', 36, 308)
+      const i = new Image()
+      i.src = code
+      await i.decode()
+      x.drawImage(i, 540, 65, 232, 232)
+      const first = c.toDataURL()
+      x.fillStyle = '#5486f5'
+      x.fillRect(25, 24, 120, 80)
+      return [first, c.toDataURL()]
+    },
+    await qr.toDataURL('fixture-001', { width: 232 }),
+  )
+  const files = [fixture('test-1.png', src), fixture('test-2.png', edit)]
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 180)))
+  page.on('request', (r) => {
+    if (
+      r.method() !== 'GET' ||
+      (!r.url().startsWith(origin) && !r.url().startsWith('data:') && !r.url().startsWith('blob:'))
+    )
+      net.push([r.method(), new URL(r.url()).pathname.slice(0, 45)])
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) console.log('bad response', r.status(), new URL(r.url()).pathname.slice(0, 60))
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log('browser', m.text().slice(0, 125))
+  })
+  await run('doc', async () => {
+    const docx = zipSync({
+      'word/document.xml': strToU8(
+        '<w:document xmlns:w="urn:test"><w:body><w:p><w:r><w:t>时间改到星期三</w:t></w:r></w:p></w:body></w:document>',
+      ),
+    })
+    const p = await browser.newPage()
+    await p.setContent('<p>Compare PDF Document</p>')
+    const pdf = await p.pdf()
+    await p.close()
+    await page.goto(origin + '/diff')
+    await page
+      .locator('input[type=file]')
+      .nth(0)
+      .setInputFiles({
+        name: 'a.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        buffer: Buffer.from(docx),
+      })
+    await see('a.docx')
+    assert.equal(await page.getByLabel('旧版文本').inputValue(), '时间改到星期三')
+    await page
+      .locator('input[type=file]')
+      .nth(1)
+      .setInputFiles({ name: 'b.pdf', mimeType: 'application/pdf', buffer: pdf })
+    await see('b.pdf')
+    assert.match(await page.getByLabel('新版文本').inputValue(), /Compare PDF Document/)
+    await click('开始对比')
+    const changes = await download('导出改动')
+    assert.ok(changes.toString().includes('星期三'))
+  })
+  await run('image', async () => {
+    await page.goto(origin + '/diff')
+    await click('图片')
+    const blocks = page.locator('main .two > div')
+    await blocks.nth(0).locator('input[type=file]').first().setInputFiles(files[0])
+    await see('test-1.png')
+    await blocks.nth(1).locator('input[type=file]').first().setInputFiles(files[1])
+    await see('test-2.png')
+    await click('开始对比')
+    await click('差异高亮')
+    await see('像素不同')
+    assert.match(await page.locator('main').innerText(), /2.86% 像素不同/)
+    await shot('images')
+    const bytes = await download('下载差异图')
+    assert.ok(bytes.length > 500)
+  })
+  await run('mask', async () => {
+    await page.goto(origin + '/mask')
+    await page.locator('input[type=file]').setInputFiles(files)
+    await see('第 2 张')
+    await page.getByRole('checkbox', { name: /识别与整列/ }).uncheck()
+    await click('本地自动识别')
+    await see('个候选区域', 85000)
+    const state = await page.locator('main').innerText()
+    console.log(
+      'OCR labels',
+      state
+        .split('\n')
+        .filter((l) => l.includes('识别 · '))
+        .join(' / '),
+    )
+    await shot('mask')
+    assert.match(state, /识别 · 二维码/)
+    assert.match(state, /识别 · (号码|邮箱|昵称或账号)/)
+    assert.doesNotMatch(state, /部分文字识别失败/)
+    const xy = await page.locator('canvas').boundingBox()
+    await page.mouse.move(xy.x + 12, xy.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(xy.x + 260, xy.y + 95, { steps: 6 })
+    await page.mouse.up()
+    await see('手动遮盖')
+    await page.getByLabel('已检查这张图的遮盖范围').check()
+    const out = await download('导出这一张')
+    const rgba = await page.evaluate(
+      async (url) => {
+        const i = new Image()
+        i.src = url
+        await i.decode()
+        const c = document.createElement('canvas')
+        c.width = i.width
+        c.height = i.height
+        const ctx = c.getContext('2d')
+        ctx.drawImage(i, 0, 0)
+        return [
+          [54, 35],
+          [653, 116],
+          [600, 400],
+        ].map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data))
+      },
+      'data:image/png;base64,' + out.toString('base64'),
+    )
+    assert.deepEqual(rgba, [
+      [25, 35, 65, 255],
+      [25, 35, 65, 255],
+      [255, 255, 255, 255],
+    ])
+    await page.getByRole('button', { name: /第 2 张/ }).click()
+    await click('遮顶栏')
+    await page.getByLabel('已检查这张图的遮盖范围').check()
+    const all = await download('打包全部 · 已核对 2 / 2')
+    assert.equal(Object.keys(unzipSync(all)).length, 2)
+  })
+  console.log('unwanted requests', net, 'page errors', errors)
+  assert.equal(net.length, 0)
+  assert.equal(errors.length, 0)
+} finally {
+  await browser.close()
+}

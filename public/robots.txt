@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /inbox
+Disallow: /api/
+Sitemap: https://shunshou.quietflame35.chatgpt.site/sitemap.xml

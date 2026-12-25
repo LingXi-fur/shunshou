@@ -1,0 +1,12 @@
+name: 新功能建议
+description: 哪件小事还可以做得更顺手？
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想完成什么，现在哪里不方便？
+      description: 公开内容，请勿粘贴房间链接或真实个人信息。
+    validations:
+      required: true

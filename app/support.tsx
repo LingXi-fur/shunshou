@@ -7,6 +7,9 @@ import { github } from '@/lib/catalog'
 import { dateTime, fault, request, save } from '@/lib/client'
 import { Confirm, Notice, Spinner } from './ui'
 function Feedback() {
+  // Let the browser own the field so a message typed before hydration survives the first render.
+  const input = useRef<HTMLTextAreaElement>(null)
+  const [ready, setReady] = useState(false)
   const [category, cat] = useState('遇到问题'),
     [tool, setTool] = useState<Screen>('home')
   const [text, setText] = useState(''),
@@ -16,6 +19,8 @@ function Feedback() {
   useEffect(() => {
     const initial = new URLSearchParams(location.search).get('tool') as Tool
     if (tools.includes(initial)) setTool(initial)
+    setText(input.current?.value || '')
+    setReady(true)
   }, [])
   return (
     <div className="narrow stack">
@@ -55,13 +60,14 @@ function Feedback() {
           className="panel stack"
           onSubmit={async (e) => {
             e.preventDefault()
-            if (!text.trim() || busy) return
+            const message = input.current?.value.trim()
+            if (!ready || !message || busy) return
             setErr('')
             setBusy(true)
             try {
               const r = await request<{ id: string }>({
                 op: 'feedback',
-                data: { category, tool, message: text.trim() },
+                data: { category, tool, message },
               })
               setSent(r.id)
             } catch (e) {
@@ -74,7 +80,11 @@ function Feedback() {
           <div className="two">
             <label className="field">
               使用的工具
-              <select value={tool} onChange={(e) => setTool(e.target.value as Screen)}>
+              <select
+                disabled={!ready || busy}
+                value={tool}
+                onChange={(e) => setTool(e.target.value as Screen)}
+              >
                 {['home', ...tools].map((id) => (
                   <option value={id} key={id}>
                     {titleOf[id as Screen]}
@@ -84,7 +94,7 @@ function Feedback() {
             </label>
             <label className="field">
               反馈类型
-              <select value={category} onChange={(e) => cat(e.target.value)}>
+              <select disabled={!ready || busy} value={category} onChange={(e) => cat(e.target.value)}>
                 {categories.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -101,20 +111,21 @@ function Feedback() {
                   ? '请写明房间编号和问题。请勿粘贴管理链接。'
                   : '比如，手机上选了两张照片，第二张没有显示…'
               }
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              ref={input}
+              readOnly={busy}
+              onInput={(e) => setText(e.currentTarget.value)}
               required
             />
           </label>
           <div className="row between small muted">
             <span>请勿提交个人隐私、验证码或房间链接。</span>
-            <span>{text.length} / 1200</span>
+            <span>{ready ? text.length + ' / 1200' : '正在加载，可先填写'}</span>
           </div>
           <p className="small">
             仅发送以上表单内容，不附加文件、截图或当前房间。仅站点管理者可读，保留 90 天。
           </p>
           <Notice bad>{err}</Notice>
-          <button type="submit" className="btn primary" disabled={!text.trim() || busy}>
+          <button type="submit" className="btn primary" disabled={!ready || !text.trim() || busy}>
             {busy ? <Spinner>正在发送</Spinner> : '提交反馈'}
           </button>
         </form>

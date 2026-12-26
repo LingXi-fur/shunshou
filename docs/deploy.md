@@ -31,6 +31,12 @@ node scripts/make-inbox.mjs https://example.org
 
 保留 `engine/` 中的 WebP 编码器、模块工作线程及许可文件。兼容模式会从相同站点加载 `webp-worker.mjs` 和 `webp_enc.wasm`，静态服务应分别返回 JavaScript 和 WebAssembly 的 MIME 类型。没有用到 WebP 兼容模式的浏览器不会下载这些文件。
 
+## 本机识别与剪贴板
+
+文字识别直接使用固定版本的 Tesseract.js 6.0.1 浏览器 Worker 协议，以便在引擎或语言文件加载时立即终止任务。升级依赖时请检查 `lib/local-scan.ts` 中的初始化和识别消息，重新生成 `public/engine/`，再用 `npm run build:pages` 和 `npm run test:pages` 验证冷启动、中途停止、断网重试与导出。部署到子目录时，保留 `engine` 内的相对路径，并让模型、引擎脚本和 WebP 编码器在同源下可访问。
+
+复制打码图需要浏览器允许在安全上下文中写入 PNG。页面只在用户主动点击后才请求写入，失败时仍能下载。回归测试会截获写入并核对扁平 PNG 内容，避免改动运行测试的电脑剪贴板。
+
 ## 分享素材
 
 `npm run share:card` 需要 Chromium 和中文字体，会更新横版和竖版海报及转发包。自托管请先调整 `lib/catalog.ts` 和 `docs/share.txt` 的站点地址，然后重新生成两张带二维码的海报。运行 `npm run test:features` 可检验两个二维码、分享目标以及 ZIP 文件内容。

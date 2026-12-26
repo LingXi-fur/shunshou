@@ -2,17 +2,19 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
   Download,
+  Copy,
   Eye,
   EyeOff,
   ImagePlus,
   ScanLine,
+  ScanQrCode,
   Undo2,
   Trash2,
   X,
   Check,
   ShieldCheck,
 } from 'lucide-react'
-import type { Worker as OCR } from 'tesseract.js'
+import { openReader, scanCodes } from '@/lib/local-scan'
 import { canvasOf, fault, save, zip } from '@/lib/client'
 import { safeName } from '@/lib/common'
 import { bounds, type Box } from '@/lib/privacy'
@@ -146,18 +148,25 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
   const [alias, write] = useState(''),
     [peek, reveal] = useState(false),
     [zoom, enlarge] = useState(false)
+  const [copyResult, setCopyResult] = useState<{ page: Page; ok: boolean } | null>(null)
   const [group, all] = useState(false)
   const [pan, setPan] = useState(false)
   const active = pages[index]
-  const worker = useRef<OCR | null>(null),
-    cancel = useRef(false)
-  const stop = () => {
-    cancel.current = true
-    void worker.current?.terminate()
-    worker.current = null
+  const scanTask = useRef<AbortController | null>(null)
+  const [scanning, setScanning] = useState(false)
+  useEffect(() => () => scanTask.current?.abort(), [])
+  function stopScan(reason: 'timeout' | 'cancel') {
+    const task = scanTask.current
+    if (!task) return
+    scanTask.current = null
+    task.abort()
+    setScanning(false)
+    loading('')
+    if (reason === 'timeout') error('识别超时。已保留现有遮盖，可手动画框或重新识别。')
+    else notify('已停止识别，现有遮盖已保留。请手动画框并逐张核对。')
   }
-  useEffect(() => () => stop(), [])
   function select(i: number) {
+    setCopyResult(null)
     reveal(false)
     enlarge(false)
     setPan(false)
@@ -200,65 +209,85 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
       loading('')
     }
   }
-  async function scan() {
-    cancel.current = false
+  async function scan(codesOnly = false) {
+    if (busy || scanTask.current) return
+    const task = new AbortController()
+    scanTask.current = task
+    const { signal } = task
+    setScanning(true)
     error('')
     notify('')
     reveal(false)
-    let hits = 0,
-      failed = false,
-      timer: ReturnType<typeof setTimeout> | undefined
-    const run = async () => {
-      const scan = await import('@/lib/local-scan')
-      let current = ''
-      for (let i = 0; i < pages.length; i++) {
-        if ((!group && i !== index) || cancel.current) continue
-        current = i + 1 + ' / ' + pages.length
-        const page = pages[i]
-        loading('检测二维码与条码 ' + current)
-        const boxes = await scan.scanCodes(page.image)
-        if (cancel.current) return
-        try {
-          if (!worker.current) {
-            loading('加载中文和英文识别模型…')
-            const reader = await scan.openReader((p) => {
-              if (!cancel.current) loading('本地识别 ' + current + ' · ' + p + '%')
-            })
-            if (cancel.current) {
-              await reader.terminate()
-              return
-            }
-            worker.current = reader
+    setPan(false)
+    let hits = 0
+    const targets = pages.map((page, i) => ({ page, i })).filter(({ i }) => group || i === index)
+    function addCandidates(i: number, boxes: Box[]) {
+      if (signal.aborted) return
+      hits += boxes.length
+      // Never remove a previous mask if a retry is incomplete or returns fewer results.
+      pagesSet((old) =>
+        old.map((p, j) => {
+          if (j !== i) return p
+          const merged = p.boxes.slice()
+          for (const b of boxes) {
+            const label = '识别 · ' + b.label
+            if (
+              !merged.some(
+                (q) => q.label === label && q.x === b.x && q.y === b.y && q.w === b.w && q.h === b.h,
+              )
+            )
+              merged.push({ ...b, label })
           }
-          boxes.push(...(await scan.scanText(worker.current, page.image)))
-        } catch {
-          failed = true
-        }
-        if (cancel.current) return
-        const fixed = page.boxes.filter((b) => !b.label.startsWith('识别 · '))
-        const combined = [...fixed, ...boxes.map((b) => ({ ...b, label: '识别 · ' + b.label }))]
-        hits += boxes.length
-        pagesSet((old) => old.map((p, j) => (i === j ? { ...p, reviewed: false, boxes: combined } : p)))
-      }
-    }
-    loading('准备本地识别…')
-    try {
-      await Promise.race([
-        run(),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error('识别超时，请分开处理或手动遮盖。')), 150000)
+          return { ...p, boxes: merged, reviewed: false }
         }),
-      ])
-      if (!cancel.current) {
-        notify('找到 ' + hits + ' 个候选区域。请逐张核对，漏掉的信息请用鼠标或手指框出。')
-        if (failed) error('部分文字识别失败。请手动画框，二维码和条码仍会单独检测。')
+      )
+    }
+    const timer = setTimeout(() => {
+      if (scanTask.current === task) stopScan('timeout')
+    }, 150000)
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+    try {
+      for (const [n, { page, i }] of targets.entries()) {
+        signal.throwIfAborted()
+        loading('检测二维码与条码 ' + (n + 1) + ' / ' + targets.length)
+        // Give the Stop button a chance to run between synchronous QR scans.
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        signal.throwIfAborted()
+        addCandidates(i, await scanCodes(page.image, signal))
       }
-    } catch (e) {
-      if (!cancel.current) error(fault(e))
+      if (!codesOnly) {
+        let current = ''
+        try {
+          const read = await openReader(signal, (label) => {
+            if (!signal.aborted) loading(current + label)
+          })
+          for (const [n, { page, i }] of targets.entries()) {
+            signal.throwIfAborted()
+            current = n + 1 + ' / ' + targets.length + ' · '
+            loading(current + '文字识别中…')
+            addCandidates(i, await read(page.image))
+          }
+        } catch {
+          if (signal.aborted) return
+          error('部分文字识别失败。已保留二维码、条码和现有遮盖，请手动画框或重试。')
+        }
+      }
+      if (!signal.aborted)
+        notify(
+          (codesOnly ? '只查了二维码和条码，未检查文字。' : '') +
+            '本次找到 ' +
+            hits +
+            ' 个候选区域。请逐张核对，漏掉的信息请手动画框。',
+        )
+    } catch {
+      if (!signal.aborted) error('自动识别中断，已保留现有遮盖。可以手动画框或重试。')
     } finally {
-      clearTimeout(timer)
-      stop()
-      loading('')
+      if (scanTask.current === task && !signal.aborted) {
+        scanTask.current = null
+        task.abort()
+        setScanning(false)
+        loading('')
+      }
     }
   }
   function preset(type: string) {
@@ -274,6 +303,25 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
     }
     pagesSet((old) => old.map(act))
     reveal(false)
+  }
+  const canExport = !!active?.reviewed && !peek && !busy && !!active.boxes.length
+  async function copyMasked() {
+    if (!canExport) return
+    setCopyResult(null)
+    loading('正在复制打码图…')
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined')
+        throw new Error('Clipboard unavailable')
+      // Start the write in the gesture handler, with a promise for the flattened PNG only.
+      const png = flattenedBlob(active)
+      void png.catch(() => {})
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+      setCopyResult({ page: active, ok: true })
+    } catch {
+      setCopyResult({ page: active, ok: false })
+    } finally {
+      loading('')
+    }
   }
   async function exportImages(many = false) {
     error('')
@@ -366,10 +414,23 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
               </button>
             </div>
             <div className="actions">
-              <button className="btn primary" onClick={scan} disabled={!!busy}>
-                <ScanLine />
-                本地自动识别
-              </button>
+              {scanning ? (
+                <>
+                  <button className="btn primary" onClick={() => stopScan('cancel')}>
+                    <X /> 停止识别
+                  </button>
+                  <Spinner>{busy}</Spinner>
+                </>
+              ) : (
+                <>
+                  <button className="btn primary" onClick={() => scan()} disabled={!!busy}>
+                    <ScanLine /> 本地自动识别
+                  </button>
+                  <button className="btn" onClick={() => scan(true)} disabled={!!busy}>
+                    <ScanQrCode /> 只查二维码和条码
+                  </button>
+                </>
+              )}
               {pages.length > 1 && (
                 <label className="check">
                   <input
@@ -399,7 +460,13 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
             </div>
           </>
         )}
-        {busy && <Spinner>{busy}</Spinner>}
+        {busy && !scanning ? (
+          <Spinner>{busy}</Spinner>
+        ) : active && !busy && !info && !err ? (
+          <p className="small muted">
+            首次识别文字约需加载 9 MB。只查二维码和条码、手动画框均无需文字模型。
+          </p>
+        ) : null}
         <Notice bad>{err}</Notice>
         <Notice>{info}</Notice>
         {!active && !err && (
@@ -418,11 +485,13 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
               </span>
             </div>
             <p className="small muted">
-              {peek
-                ? '正在查看原图，返回预览后可以修改。'
-                : pan
-                  ? '可上下滑动长图，点「恢复画框」继续编辑。'
-                  : '在图上拖动画框。要替换昵称，可先填好替代文字。'}
+              {scanning
+                ? '识别中。停止后可继续手动画框，已经添加的遮盖会保留。'
+                : peek
+                  ? '正在查看原图，返回预览后可以修改。'
+                  : pan
+                    ? '可上下滑动长图，点「恢复画框」继续编辑。'
+                    : '在图上拖动画框。要替换昵称，可先填好替代文字。'}
             </p>
             <div className={pan ? 'canvas-holder pan-enabled' : 'canvas-holder'}>
               <Canvas
@@ -491,14 +560,21 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
               />
               已检查这张图的遮盖范围
             </label>
-            <button
-              className="btn primary"
-              onClick={() => exportImages()}
-              disabled={!!busy || !active.reviewed || peek || !active.boxes.length}
-            >
+            <button className="btn primary" onClick={() => exportImages()} disabled={!canExport}>
               <Download />
               导出这一张
             </button>
+            <button className="btn" onClick={copyMasked} disabled={!canExport}>
+              <Copy />
+              复制打码图
+            </button>
+            {copyResult?.page === active && !peek && (
+              <Notice bad={!copyResult.ok}>
+                {copyResult.ok
+                  ? '已复制打码图，可直接粘贴。'
+                  : '浏览器未能复制图片，请点「导出这一张」保存后再发送。'}
+              </Notice>
+            )}
             {pages.length > 1 && (
               <button
                 className="btn"

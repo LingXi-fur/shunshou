@@ -17,7 +17,7 @@
 | [图片转 PDF](https://shunshou.quietflame35.chatgpt.site/pdf) | 一图一页，A4 自动横竖排版或按图片比例输出，支持限制整份 PDF 大小。 |
 | [版本对比](https://shunshou.quietflame35.chatgpt.site/diff) | 对比文字、TXT、DOCX 正文、文字版 PDF。图片可以并排看、拉动分隔线或标出变化区域。支持主动创建只读分享。 |
 | [帮我选](https://shunshou.quietflame35.chatgpt.site/pick) | 文字或图片匿名盲选，选一项或两两对决，支持投后看结果、改投和留言。 |
-| [截图打码](https://shunshou.quietflame35.chatgpt.site/mask) | 本机检测号码、邮箱、二维码等疑似敏感区域，支持手动画框、替换昵称、逐张确认和 ZIP 下载。 |
+| [截图打码](https://shunshou.quietflame35.chatgpt.site/mask) | 本机检测号码、邮箱等，可单独查二维码和条码。支持中途停止、手动画框、替换昵称，核对后复制打码图或下载 ZIP。 |
 | [都有空吗](https://shunshou.quietflame35.chatgpt.site/time) | 收集三档空闲程度，排除必到成员来不了的时段。支持匿名汇总、时区切换、日历文件。 |
 | [收齐了吗](https://shunshou.quietflame35.chatgpt.site/collect) | 用名单收文件，限制后缀及大小。提交人可先在本机处理图片，选中成品后再确认上传。发起人可统一命名、复制缺交提醒和打包下载。 |
 | [临时小屋](https://shunshou.quietflame35.chatgpt.site/desk) | 跨设备剪贴板、聊天、留言墙、共享白板和待办，也能快速开临时投票或收集箱。 |
@@ -27,6 +27,8 @@
 不准备文件也能试。打开 [三张明信片转 PDF](https://shunshou.quietflame35.chatgpt.site/try?tool=pdf)，把第二张移到前面，保留「逐页自动」后点「生成 PDF」，预览或下载成品。也可以用 [投票示例](https://shunshou.quietflame35.chatgpt.site/try?tool=pick) 选个周末去处，或在 [收集箱示例](https://shunshou.quietflame35.chatgpt.site/try?tool=collect) 模拟补交并下载示例 ZIP。九个示例都只在浏览器里运行，离开即清空。
 
 要让大家按同样要求交照片，可以分享 [200 KB、480 × 640、完整保留](https://shunshou.quietflame35.chatgpt.site/compress?kb=200&format=jpg&fit=pad&w=480&h=640)。修改后点「复制设置链接」即可生成自己的要求。链接只包含参数，不带照片、文件名或逐张裁切位置。
+
+发聊天截图前，打开 [打码练习卡](https://shunshou.quietflame35.chatgpt.site/try?tool=mask)，试试「只查二维码和条码」。它不加载文字模型，也不会检查文字。完整识别时可以随时停止，已有遮盖会保留。亲自核对后点「复制打码图」，再粘贴到聊天框。浏览器限制复制时可导出 PNG。
 
 想邀请朋友时，打开「帮我选」，填一个问题和两个选项。创建后点「邀请参与」，让朋友扫码或用另一个浏览器打开参与链接。提交选择后，发起页会自动同步，也可以点刷新图标。最后进入「管理」解散房间。
 

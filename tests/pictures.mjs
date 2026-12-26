@@ -92,6 +92,7 @@ page.on('request', (r) => {
   if (
     r.method() !== 'GET' ||
     u.origin !== new URL(root).origin ||
+    (pages && !u.pathname.startsWith(new URL(root).pathname + '/')) ||
     u.pathname.includes('/api/') ||
     u.href.includes('大小测试') ||
     u.href.includes(encodeURIComponent('大小测试'))
@@ -189,6 +190,71 @@ try {
   const web = await file('下载')
   assert.ok(web.name.endsWith('.webp'))
   assert.equal(web.data.subarray(8, 12).toString(), 'WEBP')
+  // Exercise browsers whose native canvas silently emits PNG for a WebP request.
+  await page.evaluate(() => {
+    const native = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (receive, type, q) {
+      return native.call(this, receive, type === 'image/webp' ? 'image/png' : type, q)
+    }
+    const WorkerClass = window.Worker
+    window.codecStarts = 0
+    window.codecStops = 0
+    window.Worker = class extends WorkerClass {
+      constructor(...args) {
+        super(...args)
+        window.codecStarts++
+      }
+      terminate() {
+        window.codecStops++
+        return super.terminate()
+      }
+    }
+  })
+  await field('尺寸处理').selectOption('pad')
+  await build()
+  const fallback = await file('下载')
+  assert.equal(fallback.data.subarray(8, 12).toString(), 'WEBP')
+  assert.ok(fallback.data.length <= 90000)
+  img = await decode(fallback.data)
+  assert.equal(img.at(12, 8)[3], 0)
+  assert.ok(img.at(100, 100)[0] > 230)
+  assert.deepEqual(await page.evaluate(() => [window.codecStarts, window.codecStops]), [1, 1])
+  await field('尺寸处理').selectOption('crop')
+  let start, release
+  const reached = new Promise((r) => {
+    start = r
+  })
+  const hold = new Promise((r) => {
+    release = r
+  })
+  const match = '**/engine/webp-worker.mjs'
+  await page.route(match, async (route) => {
+    start()
+    await hold
+    await route.abort().catch(() => {})
+  })
+  try {
+    await page.locator('.photo-build').click()
+    let timer
+    try {
+      await Promise.race([
+        reached,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('WebP worker was not requested')), 7000)
+        }),
+      ])
+    } finally {
+      clearTimeout(timer)
+    }
+    await click('取消')
+    await see('已取消，未更改原文件')
+    assert.deepEqual(await page.evaluate(() => [window.codecStarts, window.codecStops]), [2, 2])
+    assert.equal(await page.locator('.photo-output').count(), 0)
+  } finally {
+    release()
+    await page.unroute(match)
+  }
+  console.log('PASS WebP compatibility encoder, transparency, worker cleanup and cancellation')
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await click('复制设置链接')
   const copied = await page.evaluate(() => navigator.clipboard.readText())
@@ -296,6 +362,26 @@ try {
   assert.deepEqual(img.at(100, 655), second.at(100, 175))
   await click('撤销上次裁剪')
   assert.equal(await page.getByLabel('上裁 (px)').nth(1).inputValue(), '0')
+  await click('清空')
+  const offsetSnap = (start) =>
+    fixture('画面' + start + '.png', 384, 640, (g) => {
+      for (let y = 0; y < 640; y++) {
+        const t = y + start
+        g.fillStyle =
+          'rgb(' +
+          ((t * 39) % 223) +
+          ',' +
+          Math.round(Math.abs(Math.sin(t * 1.72)) * 202) +
+          ',' +
+          ((t * t) % 189) +
+          ')'
+        g.fillRect(0, y, 384, 1)
+      }
+    })
+  await add(offsetSnap(0), offsetSnap(477))
+  await click('识别重叠')
+  await see('第 2 张顶部裁 163 px')
+  await click('忽略')
   await click('清空')
   await add(red, red)
   await page.locator('.common-cuts summary').click()

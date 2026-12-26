@@ -112,6 +112,30 @@ test('seam detector suggests a distinctive overlap and abstains for flat or repe
   )
   assert.equal(findOverlap(part(0, repeated), part(120, repeated)), null)
 })
+test('full-height seam search detects a deep, non-divisible pixel overlap', () => {
+  const part = (offset) => ({
+    width: 96,
+    height: 1900,
+    pixels: Uint8ClampedArray.from({ length: 96 * 1900 }, (_, i) => {
+      const row = offset + Math.floor(i / 96)
+      return 32 + ((row * 113 + (row % 91) ** 2 + (i % 96) * row * 13) % 198)
+    }),
+  })
+  assert.equal(findOverlap(part(0), part(1173))?.rows, 727)
+})
+test('periodic four-row sampling cannot turn a 160 pixel seam into 159', () => {
+  const strip = (offset) => ({
+    width: 96,
+    height: 640,
+    pixels: Uint8ClampedArray.from({ length: 96 * 640 }, (_, i) => {
+      const row = Math.floor(i / 384) + offset,
+        col = i % 96
+      const k = (((row + 17) * 22861 + (col + 139) * 28559) ^ (row * col * 29)) >>> 0
+      return (k % 241) * 0.299 + ((k >> 3) % 231) * 0.587 + ((k >> 7) % 211) * 0.114
+    }),
+  })
+  assert.equal(findOverlap(strip(0), strip(120))?.rows, 160)
+})
 test('A4 auto orientation, aspect ratio, margins and PDF object offsets', async () => {
   const images = [base, rotated({ ...base, turn: 1 })].map((size, i) => {
     const { page, dest } = paperLayout(size, paperDefault)

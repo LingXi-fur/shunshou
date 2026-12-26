@@ -29,6 +29,8 @@ node scripts/make-inbox.mjs https://example.org
 
 本机版入口为 `#compress`、`#stitch`、`#pdf`、`#diff` 和 `#mask`，相对资源路径支持项目子目录。构建会关闭只读分享并检查产物没有房间接口。多人协作及站内反馈指向 `lib/catalog.ts` 中的主站。
 
+保留 `engine/` 中的 WebP 编码器、模块工作线程及许可文件。兼容模式会从相同站点加载 `webp-worker.mjs` 和 `webp_enc.wasm`，静态服务应分别返回 JavaScript 和 WebAssembly 的 MIME 类型。没有用到 WebP 兼容模式的浏览器不会下载这些文件。
+
 ## 分享素材
 
 `npm run share:card` 需要 Chromium 和中文字体，会更新横版和竖版海报及转发包。自托管请先调整 `lib/catalog.ts` 和 `docs/share.txt` 的站点地址，然后重新生成两张带二维码的海报。运行 `npm run test:features` 可检验两个二维码、分享目标以及 ZIP 文件内容。

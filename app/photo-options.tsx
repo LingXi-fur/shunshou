@@ -116,7 +116,7 @@ export function CompressionSettings({
           ? '透明区域填白。'
           : c.format === 'png'
             ? 'PNG 保留透明，照片建议用 JPG。'
-            : '保留透明，部分浏览器不支持导出 WebP。'}
+            : '保留透明。部分浏览器首次使用时需加载本机编码器。'}
         {' 大小按 1 KB = 1000 字节计算。'}
       </div>
       {share && (

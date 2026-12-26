@@ -27,12 +27,17 @@ for (const filename of readdirSync(join(out, 'assets'))) {
   if (filename.endsWith('.js')) {
     const src = readFileSync(join(out, 'assets', filename), 'utf8')
     assert(!/\/api\/(v1|upload)|生成分享链接/.test(src), 'Unexpected room API in local-only build')
+    assert(
+      !/location\.origin\s*\+\s*["'`][/]engine/.test(src),
+      'Engine assets must use the Pages project path',
+    )
   }
 }
 for (const file of ['favicon.svg', 'shop.svg']) copyFileSync(join(root, 'public', file), join(out, file))
 cpSync(join(root, 'public/engine'), join(out, 'engine'), { recursive: true })
 const licenses = [readFileSync(join(root, 'LICENSE'), 'utf8')]
 for (const library of [
+  '@jsquash/webp',
   'react',
   'react-dom',
   'scheduler',
@@ -53,6 +58,7 @@ for (const library of [
     library + ' ' + pkg.version + '\n' + (name ? readFileSync(join(dir, name), 'utf8') : pkg.license),
   )
 }
+licenses.push('libwebp\n' + readFileSync(join(out, 'engine/libwebp-LICENSE.txt'), 'utf8'))
 licenses.push('PDF.js CMaps\n' + readFileSync(join(out, 'engine/cmaps/LICENSE'), 'utf8'))
 writeFileSync(join(out, 'licenses.txt'), licenses.join('\n\n'))
 writeFileSync(join(out, '.nojekyll'), '')

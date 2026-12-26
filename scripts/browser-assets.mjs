@@ -13,6 +13,14 @@ for (const lang of ['chi_sim', 'eng'])
 copy('tesseract.js/dist/worker.min.js', 'worker.min.js')
 copy('tesseract.js-core/tesseract-core-lstm.wasm.js', 'tesseract-core-lstm.wasm.js')
 copy('pdfjs-dist/build/pdf.worker.min.mjs', 'pdf.worker.min.mjs')
+for (const name of ['webp_enc.js', 'webp_enc.wasm']) {
+  copy('@jsquash/webp/codec/enc/' + name, name)
+  fs.chmodSync(join(dir, name), 0o644)
+}
+copy('@jsquash/webp/meta.js', 'webp-options.js')
+copy('@jsquash/webp/LICENSE', 'webp-LICENSE.txt')
+copy('@jsquash/webp/codec/LICENSE.codec.md', 'libwebp-LICENSE.txt')
+fs.copyFileSync('scripts/webp-worker.mjs', join(dir, 'webp-worker.mjs'))
 for (const name of [
   'tesseract.js',
   'tesseract.js-core',

@@ -38,6 +38,7 @@ import {
   type Paper,
   type ImageMode,
 } from '@/lib/image-plan'
+import { LocalWebP, nativeWebP } from '@/lib/webp'
 import { postcards } from '@/lib/postcards'
 import { Notice, Spinner } from './ui'
 import { PictureList } from './photo-list'
@@ -219,22 +220,27 @@ export default function Pictures({ mode, onMode, example, receiver }: Props) {
         bad: string[] = []
       const used = new Set<string>()
       if (mode === 'compress') {
+        const encoder = c.format === 'webp' && !(await nativeWebP()) ? new LocalWebP() : undefined
         let sum = 0
-        for (const [i, src] of photos.entries()) {
-          if (signal.aborted) return
-          status('正在压缩 ' + (i + 1) + ' / ' + photos.length)
-          try {
-            const out = await packPhoto(src, c, used, signal)
-            if (sum + out.blob.size > 80000000) {
-              bad.push('成品合计超过 80 MB，余下 ' + (photos.length - i) + ' 张请分批处理。')
-              break
-            }
-            made.push(out)
-            sum += out.blob.size
-          } catch (e) {
+        try {
+          for (const [i, src] of photos.entries()) {
             if (signal.aborted) return
-            bad.push(src.file.name + ' · ' + fault(e))
+            status('正在压缩 ' + (i + 1) + ' / ' + photos.length)
+            try {
+              const out = await packPhoto(src, c, used, signal, encoder)
+              if (sum + out.blob.size > 80000000) {
+                bad.push('成品合计超过 80 MB，余下 ' + (photos.length - i) + ' 张请分批处理。')
+                break
+              }
+              made.push(out)
+              sum += out.blob.size
+            } catch (e) {
+              if (signal.aborted) return
+              bad.push(src.file.name + ' · ' + fault(e))
+            }
           }
+        } finally {
+          encoder?.close()
         }
       } else {
         try {

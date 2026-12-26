@@ -1,3 +1,4 @@
+import type { LocalWebP } from './webp'
 import { checkDimensions, checkImageHeader } from './image-header'
 import { safeName } from './common'
 import { findOverlap, type Strip } from './overlap'
@@ -169,6 +170,7 @@ async function limited(
   signal: AbortSignal,
   highest = 0.94,
   preview = false,
+  webp?: LocalWebP,
 ) {
   let box = initial
   for (let step = 0; step < 10; step++) {
@@ -178,7 +180,7 @@ async function limited(
       fitted(ctx, img, src, box, policy, format === 'jpg' ? 'white' : 'clear')
       const trial = async (q: number) => {
         check(signal)
-        const b = await encode(ctx.canvas, format, q)
+        const b = webp ? await webp.encode(ctx.canvas, q, signal) : await encode(ctx.canvas, format, q)
         check(signal)
         return b
       }
@@ -219,6 +221,7 @@ export async function packPhoto(
   p: Compression,
   used: Set<string>,
   signal: AbortSignal,
+  webp?: LocalWebP,
 ): Promise<Made> {
   const result = await withImage(src.file, signal, (img) =>
     limited(
@@ -231,6 +234,7 @@ export async function packPhoto(
       signal,
       undefined,
       true,
+      webp,
     ),
   )
   check(signal)
@@ -310,12 +314,15 @@ export async function makePaper(
   }
 }
 
-async function strip(src: Photo, signal: AbortSignal): Promise<Strip | null> {
+async function strip(src: Photo, heightScale: number, signal: AbortSignal): Promise<Strip | null> {
   const crop = cropRect(src, false)
   const width = 96,
-    height = Math.round((width * crop.height) / crop.width)
-  if (height < 38 || height > 1200) return null
+    height = Math.round((heightScale * crop.height) / crop.width)
+  if (height < 38 || height > 4800) return null
   const ctx = surface(width, height)
+  // High-quality resampling in WebKit applies a different filter to otherwise
+  // identical regions near the two image boundaries. Keep the rows aligned.
+  ctx.imageSmoothingQuality = 'low'
   try {
     fill(ctx, 'white')
     await withImage(src.file, signal, (img) => draw(ctx, img, src, { x: 0, y: 0, width, height }, crop))
@@ -331,9 +338,13 @@ async function strip(src: Photo, signal: AbortSignal): Promise<Strip | null> {
 export async function detectSeams(sources: Photo[], signal: AbortSignal, progress: Progress) {
   let previous: Strip | null = null
   const changes: number[] = []
+  // Keep one sample per source row for same-width screenshots. Normalize mixed
+  // widths proportionally and limit the work for unusually tall captures.
+  const crops = sources.map((photo) => cropRect(photo, false))
+  const heightScale = Math.min(...crops.map((c) => Math.min(c.width, (4800 * c.width) / c.height)))
   for (const [i, src] of sources.entries()) {
     progress('检查重叠 ' + (i + 1) + ' / ' + sources.length)
-    const next = await strip(src, signal)
+    const next = await strip(src, heightScale, signal)
     const seam = previous && next ? findOverlap(previous, next) : null
     changes.push(next && seam ? Math.round((seam.rows * cropRect(src, false).height) / next.height) : 0)
     previous = next

@@ -1,9 +1,18 @@
 'use client'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Check, Copy as CopySvg, LoaderCircle, X, TriangleAlert, Info } from 'lucide-react'
 import { DAY, describeDuration } from '@/lib/common'
 import { copy, create, fault, type Job } from '@/lib/client'
 
+// Read browser-only state after hydration without changing the server markup.
+const stay = () => () => {}
+export function useBrowserReady() {
+  return useSyncExternalStore(
+    stay,
+    () => true,
+    () => false,
+  )
+}
 export function Notice({ children, bad = false }: { children: ReactNode; bad?: boolean }) {
   return children ? (
     <div className={'notice' + (bad ? ' bad' : '')} role={bad ? 'alert' : 'status'}>
@@ -22,10 +31,12 @@ export function Spinner({ children = '加载中…' }: { children?: ReactNode })
 }
 export function Modal({
   title,
+  wide,
   close,
   children,
 }: {
   title: string
+  wide?: boolean
   close: () => void
   children: ReactNode
 }) {
@@ -40,6 +51,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      className={wide ? 'studio-dialog' : undefined}
       onCancel={close}
       aria-label={title}
       onClick={(e) => {

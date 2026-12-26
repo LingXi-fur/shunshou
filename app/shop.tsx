@@ -1,6 +1,17 @@
 'use client'
-import { useEffect, useState, lazy, Suspense, Component, type ReactNode } from 'react'
 import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  lazy,
+  Suspense,
+  Component,
+  type ReactNode,
+} from 'react'
+import {
+  Minimize2,
+  GalleryVerticalEnd,
+  FileImage,
   History,
   MessageSquarePlus,
   ScanEye,
@@ -20,6 +31,8 @@ import { titleOf, tools, roomName, type Screen, type Tool } from '@/lib/common'
 import { dateTime, feedbackLink, forget, recent, urlFor, currentKey, type Visit } from '@/lib/client'
 import { Copy, Modal, Spinner } from './ui'
 import { InfoPage } from './support'
+import { isImageMode } from '@/lib/image-plan'
+const Pictures = lazy(() => import('./pictures'))
 const Demo = lazy(() => import('./demo'))
 const Promote = lazy(() => import('./share'))
 const Room = lazy(() => import('./room'))
@@ -30,6 +43,9 @@ const Schedule = lazy(() => import('./time'))
 const Collect = lazy(() => import('./collect'))
 const Desk = lazy(() => import('./desk'))
 const icons = {
+  compress: Minimize2,
+  stitch: GalleryVerticalEnd,
+  pdf: FileImage,
   diff: Files,
   pick: Vote,
   mask: ScanEye,
@@ -37,7 +53,7 @@ const icons = {
   collect: PackageOpen,
   desk: PanelsTopLeft,
 }
-const order: Tool[] = ['diff', 'pick', 'mask', 'time', 'collect', 'desk']
+const order: Tool[] = ['compress', 'stitch', 'pdf', 'diff', 'pick', 'mask', 'time', 'collect', 'desk']
 const apps = { diff: Compare, pick: Pick, mask: Mask, time: Schedule, collect: Collect, desk: Desk }
 function SlowLoad() {
   const [slow, set] = useState(false)
@@ -173,22 +189,19 @@ function HistoryList({ close }: { close: () => void }) {
     </Modal>
   )
 }
+function watchRoom(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
 export default function Shop({ page }: { page: Screen }) {
-  const tool = tools.includes(page as Tool) ? (page as Tool) : null
+  const [tool, select] = useState<Tool | null>(tools.includes(page as Tool) ? (page as Tool) : null)
   const [list, setList] = useState(false)
-  const [access, setAccess] = useState<string | null>(null)
-  const [here, setHere] = useState('')
+  const access = useSyncExternalStore<string | null>(watchRoom, currentKey, () => null)
+  const here = access === null ? '' : location.origin + (tool ? '/' + tool : '/')
   useEffect(() => {
-    const onHash = () => {
-      setAccess(currentKey())
-      window.scrollTo(0, 0)
-    }
-    setHere(location.origin + (tool ? '/' + tool : '/'))
-    onHash()
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [tool])
-  const App = tool ? apps[tool] : null
+    window.scrollTo(0, 0)
+  }, [access, tool])
+  const App = tool && !isImageMode(tool) ? apps[tool] : null
   return (
     <>
       <header className="navbar">
@@ -224,7 +237,7 @@ export default function Shop({ page }: { page: Screen }) {
       <main className={'wrap ' + (page === 'home' ? 'home' : 'inside')}>
         {page === 'home' ? (
           <Hub />
-        ) : tool && App ? (
+        ) : tool ? (
           <>
             <div className="breadcrumbs">
               <a href="/">
@@ -260,7 +273,18 @@ export default function Shop({ page }: { page: Screen }) {
                         <p>{catalog[tool].example}</p>
                       </div>
                     </div>
-                    <App />
+                    {isImageMode(tool) ? (
+                      <Pictures
+                        mode={tool}
+                        onMode={(next) => {
+                          window.history.replaceState(window.history.state, '', '/' + next)
+                          document.title = titleOf[next] + ' · 顺手铺'
+                          select(next)
+                        }}
+                      />
+                    ) : App ? (
+                      <App />
+                    ) : null}
                   </>
                 )}
               </Suspense>

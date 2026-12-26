@@ -18,6 +18,7 @@ try {
   process.env.SHUNSHOU_BASE_URL = 'http://127.0.0.1:' + port + '/shunshou'
   process.env.SHUNSHOU_TEST_PAGES = '1'
   await import('./media.mjs')
+  await import('./pictures.mjs')
 } finally {
   await server.close()
 }

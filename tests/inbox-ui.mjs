@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test'
-import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
 const root = process.env.SHUNSHOU_BASE_URL || 'http://127.0.0.1:4278'

@@ -1,28 +1,25 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Download, Share2, ArrowUpRight } from 'lucide-react'
 import { hosted, catalog } from '@/lib/catalog'
 import { titleOf, tools, type Tool } from '@/lib/common'
-import { Copy, Notice } from './ui'
+import { Copy, Notice, useBrowserReady } from './ui'
 
 type Destination = Tool | 'home'
 const title = '顺手铺 · 网页便利店'
 const intro =
-  '两份文件哪里改了？朋友哪天都有空？顺手铺把文档对比、盲选投票、截图打码、约时间、按名单收文件和临时协作放在了一个网页里。手机电脑都能用，无需注册。'
+  '照片要压到 200 KB？几张作业图要交成一份 PDF？试试顺手铺。图片压缩、拼长图和转 PDF 都在浏览器里完成。还能对比文件、给截图打码、收作业、投票、约时间和临时协作。手机电脑打开就能用，无需注册。'
 const ask = '试完点右上角「反馈」，告诉我哪一步不顺手。'
 
 export default function Promote() {
-  const [target, change] = useState<Destination>('home')
-  const [native, ready] = useState(false)
+  const ready = useBrowserReady()
+  const [selected, change] = useState<Destination>()
+  const desired = (ready ? new URLSearchParams(location.search).get('tool') : null) as Tool
+  const target = selected ?? (tools.includes(desired) ? desired : 'home')
+  const native = ready && typeof navigator.share === 'function'
   const [msg, warn] = useState('')
   const [portrait, orient] = useState(true)
-  const [here, origin] = useState(hosted)
-  useEffect(() => {
-    const id = new URLSearchParams(location.search).get('tool') as Tool
-    if (tools.includes(id)) change(id)
-    origin(location.origin)
-    ready(typeof navigator.share === 'function')
-  }, [])
+  const here = ready ? location.origin : hosted
   // Always construct the destination from a fixed route. Room keys and queries are never copied.
   const url = here + '/' + (target === 'home' ? '' : target)
   const pitch =
@@ -111,7 +108,7 @@ export default function Promote() {
             </div>
           </div>
           <a className="poster-preview" href={image} target="_blank" rel="noreferrer">
-            <img src={image} alt="顺手铺六个工具和首页二维码，点开查看原图" />
+            <img src={image} alt="顺手铺九个工具和首页二维码，点开查看原图" />
           </a>
           <p className="muted small">二维码打开顺手铺首页。手机上也可以点开原图，长按保存。</p>
           <a

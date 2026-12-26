@@ -1,10 +1,13 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Download, UploadCloud, FileArchive, Trash2, CheckCircle2, FolderOpen } from 'lucide-react'
 import { DAY, MB, ext, formats, readSize, safeName, type Item } from '@/lib/common'
 import { dateTime, fault, save, zip } from '@/lib/client'
-import { Create, Expiry, TaskTitle, Copy, Confirm, Spinner, Notice } from './ui'
+import { Create, Expiry, TaskTitle, Copy, Confirm, Spinner, Notice, Modal } from './ui'
+import { printBytes } from '@/lib/image-plan'
 import type { RoomProps } from './room'
+const PrepareFile = lazy(() => import('./pictures').then((m) => ({ default: m.PrepareFile })))
+const imageFormats = ['jpg', 'jpeg', 'png', 'webp']
 const groups = [
   ['常用文档', ['pdf', 'docx', 'xlsx', 'pptx', 'txt', 'csv', 'md', 'odt', 'ods']],
   ['图片', ['jpg', 'jpeg', 'png', 'webp', 'heic']],
@@ -12,16 +15,18 @@ const groups = [
   ['压缩包', ['zip']],
 ] as const
 export default function Collect() {
+  const [quick] = useState(
+    () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('quick') === '1',
+  )
   const [title, t] = useState(''),
-    [ttl, setTTL] = useState(7 * DAY),
+    [ttl, setTTL] = useState(quick ? 3600000 : 7 * DAY),
     [due, setDue] = useState('')
-  const [quick, setQuick] = useState(false)
+  const [now, clock] = useState(Date.now)
   useEffect(() => {
-    if (location.search.includes('quick=1')) {
-      setQuick(true)
-      setTTL(3600000)
-    }
-  }, [])
+    if (!due) return
+    const id = window.setInterval(() => clock(Date.now()), 10000)
+    return () => window.clearInterval(id)
+  }, [due])
   const [roster, write] = useState(''),
     [limit, setLimit] = useState(10),
     [rename, setRename] = useState(true)
@@ -34,7 +39,7 @@ export default function Collect() {
   const unique = Array.from(new Set(list))
   const deadline = due ? +new Date(due) : undefined
   const issue =
-    deadline && (deadline < Date.now() || deadline > Date.now() + ttl)
+    deadline && (deadline <= now || deadline > now + ttl)
       ? '截止时间必须晚于现在并早于链接过期。'
       : unique.length > 160
         ? '每个收集箱最多 160 项。'
@@ -87,7 +92,14 @@ export default function Collect() {
       <div className="two">
         <label className="field">
           提交截止（选填，设备本地时间）
-          <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+          <input
+            type="datetime-local"
+            value={due}
+            onChange={(e) => {
+              clock(Date.now())
+              setDue(e.target.value)
+            }}
+          />
         </label>
         <Expiry value={ttl} change={setTTL} short={quick} />
       </div>
@@ -161,6 +173,10 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
     [done, setDone] = useState(false),
     [now, clock] = useState(Date.now)
   const input = useRef<HTMLInputElement>(null)
+  const [editImage, openEditor] = useState(false)
+  const [source, keep] = useState<File>()
+  const allowsPicture = allowed.some((t) => imageFormats.includes(t))
+  const canPrepare = allowsPicture || allowed.includes('pdf')
   useEffect(() => {
     const handle = setInterval(() => clock(Date.now()), 10000)
     return () => clearInterval(handle)
@@ -180,6 +196,7 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
     err('')
     setDone(false)
     set(null)
+    keep(file && imageFormats.includes(ext(safeName(file.name))) ? file : undefined)
     if (!file) return
     if (!allowed.includes(ext(safeName(file.name)))) {
       err('这个后缀不符合本次收集要求。')
@@ -196,6 +213,7 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
     setDone(false)
     if (await add({ name: name.trim(), file: f.name }, f)) {
       setDone(true)
+      keep(undefined)
       set(null)
       n('')
       if (input.current) input.current.value = ''
@@ -286,14 +304,47 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
           >
             <UploadCloud />
             <b>{f ? f.name : '点击选择或拖入一份文件'}</b>
-            <span>{f ? readSize(f.size) : '支持 ' + allowed.join('、')}</span>
+            <span>{f ? printBytes(f.size) : '支持 ' + allowed.join('、')}</span>
             <input
               type="file"
               ref={input}
               accept={allowed.map((a) => '.' + a).join(',')}
-              onChange={(e) => choose(e.target.files?.[0])}
+              disabled={saving}
+              onChange={(e) => {
+                choose(e.target.files?.[0])
+                e.target.value = ''
+              }}
             />
           </label>
+          {canPrepare && (
+            <div className="row between small">
+              <button className="text-link" disabled={saving} onClick={() => openEditor(true)}>
+                {allowsPicture ? (source ? '处理这张图片' : '先处理图片') : '图片转 PDF'}{' '}
+                <span aria-hidden="true">→</span>
+              </button>
+              <span className="meta muted">
+                {allowsPicture ? '按收集要求在本机调整' : '把多张图合成一份再交'}
+              </span>
+            </div>
+          )}
+          {editImage && (
+            <Modal title="提交前处理图片" wide close={() => openEditor(false)}>
+              <Suspense fallback={<Spinner />}>
+                <PrepareFile
+                  receiver={{
+                    allowed,
+                    limit: cfg.limit! * MB,
+                    initial: source,
+                    use: (file) => {
+                      choose(file)
+                      openEditor(false)
+                    },
+                  }}
+                />
+              </Suspense>
+            </Modal>
+          )}
+          <Notice bad>{bad}</Notice>
           <p className="muted small">
             只有发起人和提交时的浏览器可下载这份文件。重交请先撤回，同一姓名或编号只能交一份。
           </p>
@@ -310,7 +361,7 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
       ) : (
         <Notice>收集已停止。你仍可查看这台设备的回执。</Notice>
       )}
-      <Notice bad>{bad}</Notice>
+      {(room.admin || !editable) && <Notice bad>{bad}</Notice>}
       {busy && <Spinner>{busy}</Spinner>}
       <section className="panel stack">
         <h2>{room.admin ? '收到的文件' : '我的提交回执'}</h2>
@@ -325,7 +376,7 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
             <div className="grow">
               <b>{it.data.file}</b>
               <div className="muted small">
-                {it.data.name} · {readSize(it.data.size!)} · {dateTime(it.posted)}
+                {it.data.name} · {printBytes(it.data.size!)} · {dateTime(it.posted)}
               </div>
             </div>
             <button className="btn" disabled={!!busy} onClick={() => getFiles([it], false)}>

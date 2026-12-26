@@ -3,16 +3,21 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, RefreshCw, FlaskConical } from 'lucide-react'
 import { DAY, titleOf, tools, type Tool, type Item, type Snapshot, type Submission } from '@/lib/common'
 import { hosted } from '@/lib/catalog'
-import { Notice, Spinner } from './ui'
+import { Notice, Spinner, useBrowserReady } from './ui'
 import { PickRoom } from './pick'
 import { TimeRoom } from './time'
 import { DropRoom } from './collect'
 import { DeskRoom } from './desk'
 import { SharedDiff } from './compare'
 import Mask from './mask'
+import Pictures from './pictures'
+import { isImageMode } from '@/lib/image-plan'
 import type { RoomProps } from './room'
 
 const instructions: Record<Tool, [string, string, string]> = {
+  compress: ['上传限制 100 KB', '用三张明信片试试大小上限，下载后比较画质。', '压缩自己的图片'],
+  stitch: ['拼一张旅行长图', '调整顺序和间距，选择横排或竖排。', '拼接自己的图片'],
+  pdf: ['明信片合集', '试试逐页自动横竖排版，生成一份 PDF。', '制作自己的 PDF'],
   pick: ['周末去哪儿玩？', '三位朋友已经选好了。投一票，再看看结果和留言。', '发起投票'],
   time: ['一起吃顿饭', '选出你的空闲时段，看看大家何时最方便。', '创建时间表'],
   collect: ['摄影课 · 本周拍摄计划', '模拟补交，核对名单，再打包下载已收到的示例文件。', '创建收集箱'],
@@ -20,7 +25,7 @@ const instructions: Record<Tool, [string, string, string]> = {
   diff: ['集合通知改了哪里？', '切换左右对比和合并查看，也能导出改动清单。', '对比自己的文件'],
   mask: ['分享前遮住隐私', '用虚构的联系卡试试自动识别，再手动画框补漏。', '处理自己的截图'],
 }
-const order: Tool[] = ['pick', 'diff', 'mask', 'time', 'collect', 'desk']
+const order: Tool[] = ['pick', 'diff', 'mask', 'time', 'collect', 'desk', 'compress', 'stitch', 'pdf']
 const roster = ['小林', '小乔', '小夏', '小安']
 const sampleContent = ['清晨的街道', '下雨的公园', '发光的橱窗', '路边的小猫']
 const exampleFile = (n: number) =>
@@ -171,6 +176,7 @@ function Session({ tool }: { tool: Tool }) {
     },
     download: async (id) => exampleFile(Number(id.split('-')[1])),
   }
+  if (isImageMode(tool)) return <Pictures mode={tool} example />
   if (tool === 'diff') return <SharedDiff room={room} />
   if (tool === 'mask') return <SampleMask />
   if (tool === 'pick') return <PickRoom {...props} />
@@ -212,13 +218,11 @@ function Session({ tool }: { tool: Tool }) {
   )
 }
 export default function Demo() {
-  const [tool, choose] = useState<Tool | null>(null),
-    [round, renew] = useState(0)
-  useEffect(() => {
-    const requested = new URLSearchParams(location.search).get('tool') as Tool
-    choose(tools.includes(requested) ? requested : 'pick')
-  }, [])
-  if (!tool) return <Spinner />
+  const [round, renew] = useState(0)
+  const ready = useBrowserReady()
+  if (!ready) return <Spinner />
+  const requested = new URLSearchParams(location.search).get('tool') as Tool
+  const tool: Tool = tools.includes(requested) ? requested : 'pick'
   const [title, detail, cta] = instructions[tool]
   return (
     <div className="stack">

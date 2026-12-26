@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  Minimize2,
+  GalleryVerticalEnd,
+  FileImage,
   ArrowUpRight,
   CalendarRange,
   Files,
@@ -12,17 +15,23 @@ import {
   ShieldCheck,
   Vote,
 } from 'lucide-react'
+import Pictures from '@/app/pictures'
+import { isImageMode } from '@/lib/image-plan'
 import Compare from '@/app/compare'
 import Mask from '@/app/mask'
 import { Copy } from '@/app/ui'
 import { catalog, github, hosted } from '@/lib/catalog'
 import { titleOf } from '@/lib/common'
 import '@/app/globals.css'
+import '@/app/photos.css'
 import './pages.css'
 
-const local = ['diff', 'mask'] as const
+const local = ['compress', 'stitch', 'pdf', 'diff', 'mask'] as const
 const online = ['pick', 'time', 'collect', 'desk'] as const
 const icons = {
+  compress: Minimize2,
+  stitch: GalleryVerticalEnd,
+  pdf: FileImage,
   diff: Files,
   mask: ScanEye,
   pick: Vote,
@@ -53,7 +62,7 @@ function Home() {
           <h1>
             文件留在<span>本机</span>
           </h1>
-          <p>在这个页面对比文件、给截图打码。无需登录。</p>
+          <p>压缩、拼图、转 PDF、对比文件和打码。无需登录。</p>
         </div>
         <img src="./shop.svg" width="508" height="240" alt="" fetchPriority="high" />
       </section>
@@ -73,9 +82,11 @@ function Home() {
             </div>
             <h3>{titleOf[id]}</h3>
             <p>
-              {id === 'diff'
-                ? '对比文字、PDF、DOCX 或图片，导出改动。'
-                : '识别号码、邮箱和二维码，逐张检查后打包下载。'}
+              {isImageMode(id)
+                ? catalog[id].desc
+                : id === 'diff'
+                  ? '对比文字、PDF、DOCX 或图片，导出改动。'
+                  : '识别号码、邮箱和二维码，逐张检查后打包下载。'}
             </p>
           </a>
         ))}
@@ -150,13 +161,24 @@ function App() {
               <div>
                 <h1>{titleOf[tool]}</h1>
                 <p>
-                  {tool === 'mask'
-                    ? catalog.mask.example
+                  {tool !== 'diff'
+                    ? catalog[tool].example
                     : '文件只在本机处理。需分享只读结果时，请在主站重新对比。'}
                 </p>
               </div>
             </div>
-            {tool === 'diff' ? <Compare /> : <Mask />}
+            {isImageMode(tool) ? (
+              <Pictures
+                mode={tool}
+                onMode={(id) => {
+                  location.hash = id
+                }}
+              />
+            ) : tool === 'diff' ? (
+              <Compare />
+            ) : (
+              <Mask />
+            )}
           </>
         ) : (
           <Home />
@@ -173,7 +195,7 @@ function App() {
           </a>
         </div>
         <Copy
-          value={location.href.split('#')[0] + (tool ? '#' + tool : '')}
+          value={location.origin + location.pathname + (tool ? '#' + tool : '')}
           className="link-button"
           label="复制本页地址"
         />

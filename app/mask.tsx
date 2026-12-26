@@ -60,10 +60,6 @@ function Canvas({
   const ref = useRef<HTMLCanvasElement>(null)
   const start = useRef<[number, number, number] | null>(null)
   const [draft, set] = useState<Box | null>(null)
-  useEffect(() => {
-    start.current = null
-    set(null)
-  }, [locked, page])
   const { width: w, height: h } = page.image
   useEffect(() => {
     const canvas = ref.current!
@@ -143,7 +139,7 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
   const [pages, pagesSet] = useState<Page[]>(() =>
       example ? [{ file: '练习联系卡.png', image: example, boxes: [], reviewed: false }] : [],
     ),
-    [index, select] = useState(0)
+    [index, setIndex] = useState(0)
   const [err, error] = useState(''),
     [info, notify] = useState(''),
     [busy, loading] = useState('')
@@ -161,10 +157,12 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
     worker.current = null
   }
   useEffect(() => () => stop(), [])
-  useEffect(() => {
+  function select(i: number) {
     reveal(false)
     enlarge(false)
-  }, [index])
+    setPan(false)
+    setIndex(i)
+  }
   useEffect(() => {
     const paste = (e: ClipboardEvent) => {
       const files = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith('image/'))
@@ -428,6 +426,7 @@ export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) 
             </p>
             <div className={pan ? 'canvas-holder pan-enabled' : 'canvas-holder'}>
               <Canvas
+                key={[index, pages.length, !!busy, pan, peek, active.boxes.length].join('-')}
                 page={active}
                 reveal={peek}
                 locked={!!busy || pan}

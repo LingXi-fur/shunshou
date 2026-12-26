@@ -2,7 +2,7 @@
 
 ## 架构
 
-前端使用 React，页面由 Vinext 提供。`worker/index.ts` 接受同源 API 请求，`worker/api.ts` 处理协作与反馈。文本、房间权限摘要和元数据存在 D1，收集到的文件存在 R2。PDF、DOCX 提取和打码识别发生在浏览器。
+前端使用 React，页面由 Vinext 提供。`worker/index.ts` 接受同源 API 请求，`worker/api.ts` 处理协作与反馈。文本、房间权限摘要和元数据存在 D1，收集到的文件存在 R2。照片压缩、拼图、图片转 PDF、PDF 与 DOCX 提取和打码识别发生在浏览器。
 
 1. 按 README 安装并构建。开发环境使用项目下独立的 `.wrangler/state`。首次执行一次 `npm run db:local`，之后按顺序应用新增的 `drizzle/*.sql`。不要在已有数据库上重放初始化脚本。
 2. 自托管时替换 `lib/catalog.ts`、站点地图、分享图和反馈模板中的演示站地址。在 Sites 创建自己的项目，使用新项目标识配置 `.openai/hosting.json`。保留逻辑绑定 `DB` 和 `BUCKET`。不要复用别人的站点标识和本地状态。
@@ -27,11 +27,11 @@ node scripts/make-inbox.mjs https://example.org
 
 安装依赖后用 `npm run build:pages` 生成 `outputs/pages/`。本机构建完成后可用 `npm run test:pages` 启动一次性回环预览并验证识别及下载。发布时只取此目录内的静态产物，包括 `.nojekyll`、`engine/` 和许可说明。请勿直接发布 `outputs/` 整个目录。
 
-本机版入口为 `#diff` 和 `#mask`，相对资源路径支持项目子目录。构建会关闭只读分享并检查产物没有房间接口。多人协作及站内反馈指向 `lib/catalog.ts` 中的主站。
+本机版入口为 `#compress`、`#stitch`、`#pdf`、`#diff` 和 `#mask`，相对资源路径支持项目子目录。构建会关闭只读分享并检查产物没有房间接口。多人协作及站内反馈指向 `lib/catalog.ts` 中的主站。
 
 ## 分享素材
 
-`npm run share:card` 需要 Chromium 和中文字体，会更新竖版海报及转发包。自托管请先调整 `lib/catalog.ts`、`docs/share.txt` 和 `public/share.png` 的站点地址及二维码。运行 `npm run test:features` 可检验两个二维码、分享目标以及 ZIP 文件内容。
+`npm run share:card` 需要 Chromium 和中文字体，会更新横版和竖版海报及转发包。自托管请先调整 `lib/catalog.ts` 和 `docs/share.txt` 的站点地址，然后重新生成两张带二维码的海报。运行 `npm run test:features` 可检验两个二维码、分享目标以及 ZIP 文件内容。
 
 ## 运行边界
 

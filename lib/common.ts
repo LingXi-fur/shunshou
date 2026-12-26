@@ -1,10 +1,13 @@
-export const tools = ['diff', 'pick', 'collect', 'mask', 'time', 'desk'] as const
+export const tools = ['compress', 'stitch', 'pdf', 'diff', 'pick', 'collect', 'mask', 'time', 'desk'] as const
 export type Tool = (typeof tools)[number]
 export type Screen = Tool | 'home' | 'feedback' | 'privacy' | 'inbox' | 'try' | 'share'
 export const rooms = ['diff', 'pick', 'collect', 'time', 'chat', 'wall', 'clip', 'board', 'todo'] as const
 export type Kind = (typeof rooms)[number]
 export const titleOf: Record<Screen, string> = {
   home: '顺手铺',
+  compress: '图片压缩',
+  stitch: '拼长图',
+  pdf: '图片转 PDF',
   pick: '帮我选',
   diff: '版本对比',
   collect: '收齐了吗',

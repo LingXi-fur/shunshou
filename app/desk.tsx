@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useCallback, useRef, useState, type PointerEvent } from 'react'
 import {
   Clipboard,
   MessagesSquare,
@@ -93,8 +93,7 @@ function Board({ room, add, edit, saving }: RoomProps) {
     points = useRef<number[]>([]),
     queued = useRef<Submission[]>([])
   const rows = useRef(room.items)
-  rows.current = room.items
-  function render() {
+  const render = useCallback(() => {
     const c = canvas.current
     if (!c) return
     const ctx = c.getContext('2d')!
@@ -103,10 +102,11 @@ function Board({ room, add, edit, saving }: RoomProps) {
     for (const row of rows.current) stroke(ctx, row.data)
     for (const v of queued.current) stroke(ctx, v)
     if (points.current.length) stroke(ctx, { path: points.current, weight: brush, color: ink })
-  }
-  useEffect(() => {
+  }, [ink, brush])
+  useLayoutEffect(() => {
+    rows.current = room.items
     render()
-  }, [room.items, ink, brush])
+  }, [room.items, render])
   function point(e: PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
     const clamp = (n: number) => Math.max(0, Math.min(1000, Math.round(n * 1000)))
@@ -181,7 +181,10 @@ function Board({ room, add, edit, saving }: RoomProps) {
             <Undo2 />
             撤回我的一笔
           </button>
-          <button className="btn" onClick={() => canvas.current?.toBlob((b) => b && save(b, '白板.png'))}>
+          <button
+            className="btn"
+            onClick={() => canvas.current?.toBlob((b) => b && save(b, '白板.png'))}
+          >
             <Download />
             下载画布
           </button>

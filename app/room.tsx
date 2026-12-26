@@ -120,10 +120,13 @@ export default function Room({ access, tool }: { access: string; tool: Tool }) {
   useEffect(() => {
     mounted.current = true
     client.current = visitor(access)
-    void refresh()
+    let current = true
+    queueMicrotask(() => {
+      if (current) void refresh()
+    })
     return () => {
+      current = false
       mounted.current = false
-      seq.current++
     }
   }, [refresh, access])
   const kind = room?.kind

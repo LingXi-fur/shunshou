@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test'
-import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
 import jsQR from 'jsqr'
 import { hosted } from '../lib/catalog.ts'
@@ -42,7 +42,7 @@ const file = async (action) => {
 const demo = async (tool, match) => {
   await nav('/try?tool=' + tool)
   await see(match)
-  assert.equal(await page.locator('nav.demo-nav a').count(), 6)
+  assert.equal(await page.locator('nav.demo-nav a').count(), 9)
   assert.equal(await page.locator('.demo-summary a').getAttribute('href'), '/' + tool)
   await fit(tool)
 }
@@ -72,7 +72,7 @@ try {
   })
   await nav('/')
   await see('试用示例')
-  assert.equal(await page.locator('.product').count(), 6)
+  assert.equal(await page.locator('.product').count(), 9)
   await fit('home')
   await capture('home-mobile')
   await page.setViewportSize({ width: 1280, height: 890 })

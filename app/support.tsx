@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { CheckCircle2, MessageSquarePlus, MailOpen, RefreshCw, Download, Trash2 } from 'lucide-react'
 import { titleOf, tools, HEX, type Note, type Screen, type Tool } from '@/lib/common'
 import { categories, filterNotes, feedbackCsv, feedbackJson, type PageCursor } from '@/lib/inbox'
@@ -16,10 +16,12 @@ function Feedback() {
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(''),
     [sent, setSent] = useState('')
-  useEffect(() => {
+  const connect = useCallback((node: HTMLTextAreaElement | null) => {
+    input.current = node
+    if (!node) return
     const initial = new URLSearchParams(location.search).get('tool') as Tool
     if (tools.includes(initial)) setTool(initial)
-    setText(input.current?.value || '')
+    setText(node.value)
     setReady(true)
   }, [])
   return (
@@ -111,7 +113,7 @@ function Feedback() {
                   ? '请写明房间编号和问题。请勿粘贴管理链接。'
                   : '比如，手机上选了两张照片，第二张没有显示…'
               }
-              ref={input}
+              ref={connect}
               readOnly={busy}
               onInput={(e) => setText(e.currentTarget.value)}
               required
@@ -145,6 +147,10 @@ function Privacy() {
     <article className="panel prose narrow">
       <h1>使用与隐私</h1>
       <h2>哪些内容留在设备上？</h2>
+      <p>
+        图片压缩、拼长图和图片转 PDF
+        都在浏览器中完成。复制压图设置链接只会带上格式、尺寸与大小上限。在收集箱使用成品后，需要点击「确认提交」才会上传所选文件。
+      </p>
       <p>
         截图打码和版本对比在浏览器中处理。第一次识别会下载本站的文字识别模型。对比结果只有在你点击「生成分享链接」后才会发送所展示的文字或压缩图片。请勿上传或分享机密材料。
       </p>
@@ -243,7 +249,14 @@ function Inbox() {
       secret.current = key
       history.replaceState(history.state, '', location.pathname)
     }
-    void load()
+    // Only start one initial read if a strict-mode mount is replayed.
+    let active = true
+    queueMicrotask(() => {
+      if (active) void load()
+    })
+    return () => {
+      active = false
+    }
   }, [])
   return (
     <div className="stack medium">

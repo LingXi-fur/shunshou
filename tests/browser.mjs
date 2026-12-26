@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
 const origin = process.env.SHUNSHOU_BASE_URL || 'http://127.0.0.1:4278'
 if (!['localhost', '127.0.0.1'].includes(new URL(origin).hostname))
@@ -35,9 +35,7 @@ const goto = async (p, path) => {
 }
 const click = async (p, label) => btn(p, label).click()
 const checks = []
-let page,
-  other,
-  group = ''
+let page, other
 function checkWidth(p) {
   return p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
 }
@@ -64,7 +62,6 @@ async function destroy() {
 }
 async function run(name, fn) {
   if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return
-  group = name
   try {
     await fn()
     checks.push(name)

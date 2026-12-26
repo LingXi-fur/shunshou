@@ -3,6 +3,27 @@ export const catalog: Record<
   Tool,
   { en: string; desc: string; tag: string; example: string; hue: string }
 > = {
+  compress: {
+    en: 'Image Compressor',
+    desc: '把照片压到指定 KB，也能固定像素。',
+    example: '设置每张上限，批量压缩报名照和附件。',
+    tag: '批量压图',
+    hue: 'violet',
+  },
+  stitch: {
+    en: 'Image Stitcher',
+    desc: '拼接多张截图，检查重叠再裁剪。',
+    example: '拖动排好顺序，裁去重复内容，拼成一张图。',
+    tag: '横竖拼接',
+    hue: 'teal',
+  },
+  pdf: {
+    en: 'Images to PDF',
+    desc: '一张图一页，按顺序合成一份 PDF。',
+    example: '排好作业、票据和讲义，可限制整份文件的大小。',
+    tag: '本机转档',
+    hue: 'amber',
+  },
   diff: {
     en: 'DiffSee',
     desc: '对照文字、文档或图片，标出改动。',
@@ -49,6 +70,9 @@ export const catalog: Record<
 export const hosted = 'https://shunshou.quietflame35.chatgpt.site'
 export const github = 'https://github.com/LingXi-fur/shunshou'
 export const routes: Screen[] = [
+  'compress',
+  'stitch',
+  'pdf',
   'diff',
   'pick',
   'mask',

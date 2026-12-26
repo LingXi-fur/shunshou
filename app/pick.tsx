@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus, ImagePlus, X, CheckCircle, Check, EyeOff, Trophy } from 'lucide-react'
 import { DAY, type Candidate } from '@/lib/common'
 import { compress, fault } from '@/lib/client'
@@ -8,23 +8,19 @@ import { Create, Expiry, Notice, Spinner, TaskTitle } from './ui'
 import type { RoomProps } from './room'
 
 export default function Pick() {
+  const [quick] = useState(
+    () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('quick') === '1',
+  )
   const [title, t] = useState(''),
     [duel, d] = useState(false),
     [blind, b] = useState(true),
-    [ttl, setTTL] = useState(DAY * 7)
+    [ttl, setTTL] = useState(quick ? 3600000 : DAY * 7)
   const [options, setOptions] = useState<Candidate[]>([{ label: '' }, { label: '' }])
   const [error, err] = useState(''),
     [loading, load] = useState(false)
   function change(i: number, v: Partial<Candidate>) {
     setOptions((prev) => prev.map((e, k) => (k === i ? { ...e, ...v } : e)))
   }
-  const [quick, setQuick] = useState(false)
-  useEffect(() => {
-    if (location.search.includes('quick=1')) {
-      setQuick(true)
-      setTTL(3600000)
-    }
-  }, [])
   const limit = duel ? 6 : 10
   const candidates = options
     .filter((a) => a.image || a.label.trim())
@@ -168,7 +164,7 @@ export function PickRoom({ room, add, saving }: RoomProps) {
     [choice, select] = useState<number | null>(null),
     [comment, write] = useState('')
   const [rounds, play] = useState<number[]>([])
-  const shuffle = useMemo(() => shuffled(opts.map((_, i) => i)), [opts.length])
+  const shuffle = useMemo(() => shuffled(Array.from({ length: n }, (_, i) => i)), [n])
   const games = useMemo(
     () => shuffled(pairs(n).map(([a, b], i) => ({ index: i, ids: shuffled([a, b]) }))),
     [n],

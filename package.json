@@ -1,6 +1,6 @@
 {
   "name": "shunshou",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -23,7 +23,8 @@
     "test:rooms": "node tests/rooms.mjs",
     "test:pages": "node tests/pages.mjs",
     "test:features": "node tests/features.mjs && node tests/early-feedback.mjs && node tests/inbox-ui.mjs",
-    "test:ui": "node tests/browser.mjs && node tests/media.mjs"
+    "test:ui": "node tests/browser.mjs && node tests/media.mjs && node tests/pictures.mjs && node tests/prepare-file.mjs",
+    "test:pictures": "node tests/pictures.mjs && node tests/prepare-file.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
@@ -58,7 +59,8 @@
     "vite": "8.0.13",
     "wrangler": "4.92.0",
     "@types/qrcode": "^1.5.5",
-    "@playwright/test": "^1.57.0"
+    "@playwright/test": "^1.57.0",
+    "@napi-rs/canvas": "0.1.100"
   },
   "type": "module",
   "overrides": {

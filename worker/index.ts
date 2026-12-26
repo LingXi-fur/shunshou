@@ -1,7 +1,7 @@
 import handler from 'vinext/server/fetch-handler'
 import { api } from './api'
 
-export default {
+const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
     if (new URL(request.url).pathname.startsWith('/api/')) {
       return api(request, env, (promise) => ctx.waitUntil(promise))
@@ -14,3 +14,4 @@ export default {
     return result
   },
 }
+export default worker

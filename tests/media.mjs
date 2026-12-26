@@ -89,7 +89,7 @@ try {
     await run('portal', async () => {
       await page.goto(origin + '/')
       await see('本机工具')
-      assert.equal(await page.locator('.local-shelf a').count(), 5)
+      assert.equal(await page.locator('.local-shelf a').count(), 8)
       assert.equal(await page.locator('.online-list a[href^="https://"]').count(), 4)
       await shot('pages-desktop')
       await page.setViewportSize({ width: 375, height: 812 })

@@ -152,7 +152,17 @@ try {
     assert.ok(owner.notes.some((n) => n.id === note.id))
     const deleted = await call('discard', { key, item: note.id })
     assert.ok(!deleted.notes.some((n) => n.id === note.id))
-    console.log('PASS private feedback receive and delete')
+    for (const tool of ['roster', 'groups', 'split']) {
+      const ticket = await call('feedback', {
+        client: actor(),
+        data: { tool, category: '功能建议', message: '仅本地测试 ' + tool },
+      })
+      const received = await call('inbox', { key })
+      assert(received.notes.some((n) => n.id === ticket.id && n.tool === tool))
+      const cleaned = await call('discard', { key, item: ticket.id })
+      assert(!cleaned.notes.some((n) => n.id === ticket.id))
+    }
+    console.log('PASS private feedback receive and delete for home, roster, groups, split')
   }
   console.log('PASS ' + checks + ' request assertions')
 } finally {

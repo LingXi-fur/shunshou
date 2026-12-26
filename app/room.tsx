@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Clock3, LockKeyhole, RefreshCw, Settings2, Share2, Trash2, Unlock, X } from 'lucide-react'
 import {
   CAP,
@@ -11,12 +11,13 @@ import {
   type Tool,
 } from '@/lib/common'
 import { ApiError, dateTime, fault, forget, request, track, urlFor, visitor } from '@/lib/client'
-import { Confirm, Copy, Modal, Notice, Spinner } from './ui'
-import { PickRoom } from './pick'
-import { TimeRoom } from './time'
-import { DropRoom } from './collect'
-import { DeskRoom } from './desk'
-import { SharedDiff } from './compare'
+import { Confirm, Copy, Modal, Notice, Spinner, useDeadline } from './ui'
+
+const PickRoom = lazy(() => import('./pick').then((m) => ({ default: m.PickRoom })))
+const TimeRoom = lazy(() => import('./time').then((m) => ({ default: m.TimeRoom })))
+const DropRoom = lazy(() => import('./collect').then((m) => ({ default: m.DropRoom })))
+const DeskRoom = lazy(() => import('./desk').then((m) => ({ default: m.DeskRoom })))
+const SharedDiff = lazy(() => import('./compare').then((m) => ({ default: m.SharedDiff })))
 
 export type RoomProps = {
   room: Snapshot
@@ -73,7 +74,7 @@ export default function Room({ access, tool }: { access: string; tool: Tool }) {
     [fatal, setFatal] = useState('')
   const [modal, setModal] = useState<'share' | 'manage' | 'delete' | ''>('')
   const [last, setLast] = useState('')
-  const [old, setOld] = useState(false)
+  const old = useDeadline(room?.expires) === 'expired'
   const client = useRef(''),
     seq = useRef(0),
     revision = useRef(''),
@@ -131,37 +132,33 @@ export default function Room({ access, tool }: { access: string; tool: Tool }) {
   }, [refresh, access])
   const kind = room?.kind
   useEffect(() => {
-    if (fatal || !kind) return
-    let running = false
+    if (fatal || !kind || old || busy || refreshing) return
+    let timer: number | undefined,
+      running = false,
+      closed = false
+    const delay = kind === 'board' || kind === 'chat' ? 3000 : kind === 'diff' ? 60000 : 9000
     const poll = async () => {
-      if (document.hidden || running || busy || refreshing) return
+      if (document.hidden || running || closed) return
       running = true
       try {
         await refresh()
       } finally {
         running = false
+        if (!closed && !document.hidden) timer = window.setTimeout(poll, delay)
       }
     }
-    const timer = window.setInterval(
-      poll,
-      kind === 'board' || kind === 'chat' ? 3000 : kind === 'diff' ? 60000 : 9000,
-    )
     const focus = () => {
+      window.clearTimeout(timer)
       if (!document.hidden) void poll()
     }
+    if (!document.hidden) timer = window.setTimeout(poll, delay)
     document.addEventListener('visibilitychange', focus)
     return () => {
-      clearInterval(timer)
+      closed = true
+      window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', focus)
     }
-  }, [kind, busy, fatal, refresh, refreshing])
-  useEffect(() => {
-    if (!room) return
-    const checkExpiry = () => setOld(Date.now() >= room.expires)
-    checkExpiry()
-    const t = window.setInterval(checkExpiry, 1000)
-    return () => clearInterval(t)
-  }, [room])
+  }, [kind, busy, fatal, old, refresh, refreshing])
   const change = async (op: string, data?: Submission, item?: string, file?: File) => {
     setBusy((n) => n + 1)
     setError('')

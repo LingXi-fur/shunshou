@@ -1,4 +1,5 @@
 'use client'
+import './photos.css'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   Download,

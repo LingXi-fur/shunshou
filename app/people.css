@@ -1,0 +1,790 @@
+.people-safe,
+.people-ok,
+.people-guide,
+.roster-line,
+.bill-ticket > div,
+.team-people,
+.group-preview,
+.bill-portions,
+.bill-members button span,
+.bill-log-line .row,
+.draw-history > div {
+  display: flex;
+  align-items: center;
+}
+.people {
+  font-variant-numeric: tabular-nums;
+}
+.people [hidden] {
+  display: none !important;
+}
+.people h2 {
+  font-size: 1.17rem;
+}
+.people .panel > .row > h2 {
+  min-width: 0;
+}
+.people-safe {
+  gap: 7px;
+  font-size: 0.87rem;
+  color: var(--sub);
+}
+.people-safe svg {
+  color: var(--green);
+}
+.people .tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.people .check.small {
+  font-size: 0.88rem;
+  color: var(--sub);
+}
+.roster-duo,
+.split-two,
+.bill-panels,
+.bill-amount {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+.roster-duo > * {
+  min-width: 0;
+}
+.name-source,
+.people-confirm,
+.correct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+.name-source textarea {
+  background: #fbfcff;
+  resize: vertical;
+  min-height: 105px;
+}
+.name-source .check {
+  min-height: 28px;
+}
+.name-source > .row h2 {
+  font-size: 1.14rem;
+}
+.name-buttons {
+  gap: 18px;
+  row-gap: 8px;
+}
+.name-buttons button {
+  min-height: 29px;
+}
+.name-settings {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.name-settings select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 28px 6px 10px;
+  font-size: 0.87rem;
+  flex: 1 1 115px;
+}
+.people-confirm,
+.people-highlight {
+  background: #fff7e4;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 0.93rem;
+  color: #754315;
+}
+.people-confirm .row {
+  justify-content: flex-end;
+}
+.people-ok {
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #edf9f4;
+  color: #11684f;
+  font-size: 0.94rem;
+}
+.correct-list {
+  max-height: min(45vh, 450px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.correct-list button {
+  justify-content: flex-start;
+}
+.correct-list b {
+  padding-top: 5px;
+}
+.people-guide {
+  border: 1px dashed var(--border);
+  background: #fbfcff;
+  gap: 17px;
+  padding: 24px;
+  border-radius: 16px;
+}
+.people-guide > svg {
+  color: var(--accent);
+  width: 32px;
+  height: 32px;
+}
+.people-guide p {
+  font-size: 0.94rem;
+  color: var(--sub);
+  margin-top: 3px;
+}
+.match-options {
+  padding-inline: 6px;
+}
+.roster-meter {
+  height: 7px;
+  border-radius: 99px;
+  background: #ebeff8;
+  overflow: hidden;
+  margin-top: -5px;
+}
+.roster-meter i {
+  background: #299878;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.roster-counts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.roster-counts button {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 13px 9px;
+  background: #fbfcff;
+}
+.roster-counts b {
+  font-size: 1.48rem;
+  line-height: 1.23;
+}
+.roster-counts span {
+  font-size: 0.9rem;
+  color: var(--sub);
+}
+.roster-counts button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--bluebg);
+}
+.roster-counts button[aria-pressed='true'] span {
+  color: var(--accentDark);
+  font-weight: 600;
+}
+.roster-counts button:first-child b {
+  color: var(--rose);
+}
+.roster-counts button:nth-child(2) b {
+  color: var(--green);
+}
+.roster-lines,
+.bill-log,
+.pay-list,
+.people-table-scroll {
+  max-height: 390px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.roster-lines {
+  border-block: 1px solid var(--line);
+  padding: 3px 0;
+}
+.roster-lines > p,
+.roster-lines > .text-link {
+  padding-block: 14px;
+}
+.roster-line {
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 12px;
+  padding: 9px 5px;
+}
+.roster-line + .roster-line,
+.pay-line + .pay-line,
+.bill-log-line + .bill-log-line,
+.draw-history > div + div {
+  border-top: 1px solid var(--line);
+}
+.roster-line > :last-child {
+  flex: none;
+}
+.roster-line small,
+.people-table td small {
+  display: block;
+  color: var(--sub);
+  font-size: 0.82rem;
+  margin-top: 3px;
+}
+.group-preview,
+.team-people,
+.bill-portions {
+  align-items: flex-start;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.group-preview {
+  max-height: 225px;
+  overflow: auto;
+}
+.team-member,
+.bill-portions > span {
+  padding: 5px 10px;
+  font-size: 0.92rem;
+  background: #f2f5fc;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.team-member.leader {
+  background: #fff1d8;
+  color: #854a04;
+}
+button.team-member {
+  border-color: #b8c5e8;
+  background: white;
+}
+button.team-member[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 14px;
+}
+.team-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  align-self: stretch;
+  overflow: hidden;
+}
+.team-card > .row {
+  padding: 12px 16px;
+  background: #ebf1ff;
+  color: #2543af;
+}
+.team-card:nth-child(3n + 2) > .row {
+  background: #e1f6ed;
+  color: #0e684a;
+}
+.team-card:nth-child(3n + 3) > .row {
+  background: #f2eaff;
+  color: #6744a6;
+}
+.team-people {
+  padding: 15px;
+  max-height: 320px;
+  overflow: auto;
+}
+.group-switch {
+  align-self: flex-start;
+}
+.people-hero,
+.bill-total {
+  background: var(--bluebg);
+  border-radius: 15px;
+  color: var(--accentDark);
+}
+.people-hero {
+  display: grid;
+  text-align: center;
+  gap: 6px;
+  padding: 20px 15px;
+}
+.people-hero strong {
+  font-size: 1.55rem;
+}
+.people-hero span {
+  font-size: 0.93rem;
+}
+.draw-history {
+  max-height: 365px;
+  overflow: auto;
+}
+.draw-history > div {
+  align-items: baseline;
+  padding-block: 12px;
+  gap: 14px;
+}
+.draw-history b {
+  flex: none;
+}
+@media (max-width: 800px) {
+  .roster-duo,
+  .bill-panels {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .roster-counts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .people .tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .people .tabs button {
+    flex: 1;
+    padding: 7px 3px;
+    font-size: 0.89rem;
+  }
+  .roster-counts {
+    gap: 7px;
+  }
+  .roster-counts button {
+    padding: 9px 4px;
+  }
+  .roster-counts b {
+    font-size: 1.27rem;
+  }
+  .roster-counts span {
+    font-size: 0.85rem;
+  }
+  .name-source textarea {
+    max-height: 170px;
+  }
+  .name-settings select {
+    font-size: 0.92rem;
+  }
+  .name-buttons {
+    gap: 12px;
+  }
+  .match-options > .row {
+    gap: 6px 15px;
+  }
+  .match-options {
+    padding: 0;
+    gap: 6px;
+  }
+  .roster-lines {
+    max-height: 300px;
+  }
+  .people .btn {
+    font-size: 0.9rem;
+    padding: 8px 11px;
+  }
+  .people-guide {
+    padding: 16px;
+    align-items: flex-start;
+  }
+  .people-guide > svg {
+    width: 25px;
+    height: 25px;
+  }
+  .team-card > .row,
+  .team-people {
+    padding: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .people .tabs button {
+    font-size: 0.84rem;
+  }
+  .people .tabs button svg {
+    display: none;
+  }
+  .name-buttons,
+  .name-buttons button {
+    font-size: 0.84rem;
+  }
+}
+
+.bill-sample {
+  background: #eef3ff;
+  border-color: #d8e2fc;
+  justify-content: center;
+}
+.bill-sample .tag {
+  background: #dde8ff;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  color: #3148af;
+  padding: 4px 12px;
+}
+.bill-sample > .btn {
+  align-self: flex-start;
+  color: var(--accentDark);
+  border-color: #b3c4f2;
+}
+.bill-ticket {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #1f3c8b09;
+  padding: 15px 20px;
+}
+.bill-ticket > div {
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.96rem;
+  padding: 9px 0;
+}
+.bill-ticket > div:last-child {
+  border-top: 1px dashed var(--border);
+  margin-top: 7px;
+  padding-top: 16px;
+}
+.bill-ticket strong {
+  font-size: 1.3rem;
+  color: var(--accentDark);
+}
+.bill-ticket :is(b, strong) {
+  white-space: nowrap;
+}
+.bill-total {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(2, 1fr);
+  padding: 21px 22px;
+  gap: 18px;
+  background: #edf2ff;
+}
+.bill-total div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.bill-total div + div {
+  border-left: 1px solid #b9c9ed;
+  padding-left: clamp(14px, 3vw, 48px);
+}
+.bill-total span {
+  color: #405885;
+  font-size: 0.9rem;
+}
+.bill-total strong {
+  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+  line-height: 1.35;
+}
+.bill-panels {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.pay-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 13px;
+  min-height: 58px;
+  padding: 6px 2px;
+}
+.pay-line > strong {
+  white-space: nowrap;
+  color: var(--accentDark);
+  font-weight: 650;
+}
+.pay-line > .text-link {
+  padding-block: 6px;
+}
+.people-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 0.93rem;
+}
+.people-table th {
+  position: sticky;
+  top: 0;
+  font-weight: 500;
+  background: #f5f7fc;
+  color: var(--sub);
+}
+.people-table th,
+.people-table td {
+  padding: 11px 8px;
+}
+.people-table tr + tr {
+  border-top: 1px solid var(--line);
+}
+.people-table :is(td, th):not(:first-child) {
+  white-space: nowrap;
+}
+.people-table :is(td, th):first-child {
+  min-width: 68px;
+  text-align: left;
+}
+.people-table .plus {
+  color: #0c775b;
+  font-weight: 650;
+}
+.people-table .less {
+  color: #ac4a1b;
+  font-weight: 650;
+}
+.bill-log {
+  max-height: 540px;
+}
+.bill-log-line {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 2px;
+}
+.bill-log-line > b {
+  line-height: 36px;
+}
+.bill-log-line .row {
+  gap: 0;
+}
+.bill-log-text > p,
+.bill-log-text > details {
+  font-size: 0.87rem;
+  color: var(--sub);
+}
+.bill-log-text > summary,
+.bill-log-text summary {
+  padding: 4px 0;
+  color: var(--accentDark);
+}
+.bill-glyph {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: #eef2ff;
+  color: var(--accentDark);
+  border-radius: 10px;
+}
+.bill-glyph.paid {
+  color: #127156;
+  background: #e1f7ed;
+}
+.bill-portions {
+  padding: 8px 0;
+}
+.bill-portions span {
+  font-size: 0.85rem;
+}
+.bill-edit-names,
+.bill-custom,
+.bill-members {
+  display: grid;
+  gap: 9px;
+  overflow: auto;
+  max-height: min(35dvh, 330px);
+  padding: 3px;
+}
+.bill-edit-names .grow {
+  width: 0;
+  min-width: 60px;
+}
+.bill-members {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bill-members button {
+  border: 1px solid var(--border);
+  background: #fff;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 11px;
+  display: grid;
+  gap: 3px;
+}
+.bill-members button[aria-pressed='true'] {
+  background: #eef3ff;
+  color: var(--accentDark);
+  border-color: #6882e2;
+}
+.bill-members button span {
+  gap: 6px;
+  font-weight: 600;
+}
+.bill-members small {
+  font-variant-numeric: tabular-nums;
+}
+.bill-custom > label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: space-between;
+}
+.bill-custom input[inputmode='decimal'] {
+  width: 110px;
+  margin-left: auto;
+}
+.bill-custom small {
+  min-width: 74px;
+  text-align: right;
+  color: var(--sub);
+}
+.share-inputs.stack {
+  gap: 9px;
+}
+.bill-confirm {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 3px;
+  justify-content: flex-end;
+}
+.bill-confirm .primary {
+  min-width: 120px;
+}
+@media (max-width: 930px) {
+  .bill-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .people-table td,
+  .people-table th {
+    padding: 9px 6px;
+  }
+}
+@media (max-width: 560px) {
+  .bill-ticket {
+    padding: 12px;
+  }
+  .bill-ticket > div {
+    font-size: 0.88rem;
+    padding-block: 7px;
+  }
+  .bill-total {
+    padding: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .bill-total div:first-child {
+    grid-column: 1/-1;
+    border-bottom: 1px solid #cbd7f0;
+    padding-bottom: 10px;
+  }
+  .bill-total div:first-child strong {
+    font-size: 1.56rem;
+  }
+  .bill-total div:nth-child(2) {
+    border: 0;
+    padding-left: 0;
+  }
+  .bill-total span {
+    font-size: 0.86rem;
+  }
+  .pay-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 10px;
+    line-height: 1.52;
+    padding: 9px 3px;
+  }
+  .pay-line > .text-link {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .pay-line > div {
+    grid-row: 1/3;
+  }
+  .bill-log-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1px 7px;
+  }
+  .bill-log-line .row {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+  .bill-glyph {
+    display: none;
+  }
+  .bill-log-text {
+    grid-row: 1/3;
+  }
+  .bill-log-line > b {
+    text-align: right;
+    line-height: 1.5;
+  }
+  .people-table {
+    font-size: 0.86rem;
+  }
+  .people-table :is(td, th):first-child {
+    min-width: 52px;
+  }
+  .people-table td,
+  .people-table th {
+    padding: 11px 4px;
+  }
+  .bill-amount {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .split-two {
+    gap: 10px;
+  }
+  .split-two select {
+    padding: 10px 25px 10px 9px;
+  }
+  .bill-custom input[inputmode='decimal'] {
+    width: 83px;
+    padding-inline: 8px;
+  }
+  .bill-custom small {
+    min-width: 48px;
+    max-width: 86px;
+  }
+}
+@media (max-width: 370px) {
+  .bill-custom > label {
+    flex-wrap: wrap;
+  }
+  .bill-custom > label > span {
+    flex: 1 0 100%;
+  }
+  .bill-custom input[inputmode='decimal'] {
+    margin-left: 0;
+    flex: 1;
+  }
+  .bill-ticket > div {
+    flex-wrap: wrap;
+  }
+  .bill-members {
+    grid-template-columns: 1fr;
+  }
+}
+
+.people-poster {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.bill-entry-form :is(input, select) {
+  scroll-margin-bottom: 95px;
+}
+.bill-entry-form .bill-custom {
+  padding-bottom: 12px;
+}
+.bill-entry-form .bill-confirm {
+  position: static;
+}
+@media (max-width: 480px) {
+  .bill-entry-form {
+    gap: 13px;
+  }
+  .bill-entry-form .field {
+    gap: 4px;
+  }
+  .bill-entry-form .bill-amount {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bill-entry-form .bill-amount input::placeholder {
+    font-size: 0.85rem;
+  }
+  .bill-entry-form :is(.field, .check) {
+    font-size: 0.9rem;
+  }
+  .bill-entry-form .tabs button {
+    padding: 5px 10px;
+  }
+  .bill-entry-form .bill-custom {
+    max-height: 32dvh;
+  }
+}

@@ -2,6 +2,9 @@ import { chromium } from '@playwright/test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
+  ListChecks,
+  Shuffle,
+  Wallet,
   Minimize2,
   GalleryVerticalEnd,
   FileImage,
@@ -27,6 +30,9 @@ const qr = await QRCode.toDataURL(origin + '/', {
 const img = (name) =>
   'data:image/svg+xml;base64,' + readFileSync('public/' + name + '.svg').toString('base64')
 const entries = [
+  [ListChecks, '名单核对', '看谁还没交', '#3453cf', '#e9eeff'],
+  [Shuffle, '抽签分组', '抽签或组队', '#127659', '#dff6ed'],
+  [Wallet, 'AA 分账', '算清谁付给谁', '#c54e38', '#ffebe6'],
   [Minimize2, '图片压缩', '指定大小和像素', '#7046bf', '#efe9ff'],
   [GalleryVerticalEnd, '拼长图', '检查截图重叠', '#13738e', '#dff4f9'],
   [FileImage, '图片转 PDF', '作业合成一份', '#a45f07', '#fff1cd'],
@@ -64,24 +70,24 @@ try {
  header img{width:72px}
  header span{font-size:22px;font-weight:700;color:#3354cc;letter-spacing:2px}
  header small{margin-left:auto;background:#fff;color:#3655bd;border-radius:36px;font-size:25px;padding:10px 26px;font-weight:600}
- h1{font-size:98px;letter-spacing:-3px;line-height:1.22;margin:44px 0 16px;text-align:center}
+ h1{font-size:98px;letter-spacing:-3px;line-height:1.22;margin:33px 0 16px;text-align:center}
  u{text-decoration:none;background:linear-gradient(transparent 77%,#ffcf61 0)}
  h2{text-align:center;font-size:34px;color:#425a81;font-weight:500;letter-spacing:1px}
- main{height:350px;justify-content:center;position:relative}
+ main{height:296px;justify-content:center;position:relative}
  main:before{content:"";position:absolute;inset:12px -30px 12px;background:radial-gradient(circle,#b4c6f8 2.3px,transparent 2.6px) 0 0 / 36px 36px;mask-image:linear-gradient(to bottom,transparent,#0005 15%,#0008 70%,transparent)}
- main img{width:700px;position:relative}
- article{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px;margin:14px 0 30px}
- section{background:#fff;gap:14px;padding:18px;border-radius:25px;box-shadow:0 5px 2px #203d8208;height:132px}
+ main img{width:581px;position:relative}
+ article{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 18px;margin:14px 0 30px}
+ section{background:#fff;gap:14px;padding:15px;border-radius:23px;box-shadow:0 5px 2px #203d8208;height:107px}
  i{width:62px;height:62px;border-radius:18px;justify-content:center;flex:none}
  b{font-size:30px;letter-spacing:.1px}
  p{font-size:22px;margin-top:6px;color:#506182}
- aside{height:228px;justify-content:space-between;background:#253fae;color:white;border-radius:32px;padding:18px 21px 18px 44px}
+ aside{position:absolute;bottom:43px;left:60px;right:60px;height:228px;justify-content:space-between;background:#253fae;color:white;border-radius:32px;padding:18px 21px 18px 44px}
  aside b{font-size:39px}aside p{font-size:27px;color:#f5f7ff;margin:10px 0 16px}aside img{width:192px;height:192px;border-radius:17px}
  aside strong{font-size:26px;font-weight:600;color:#ffde87;letter-spacing:.3px}
  </style>
  <header><img src="${img('favicon')}" />顺手铺<span>SHUNSHOU STORE</span><small>免注册 · 打开就能用</small></header>
  <h1>今天想<u>搞定</u>什么？</h1>
- <h2>九个日常小工具，手机和电脑都能用</h2>
+ <h2>十二个日常小工具，手机和电脑都能用</h2>
  <main><img src="${img('shop')}" /></main>
  <article>${features}</article>
  <aside><div><b>扫码试试顺手铺</b><p>哪里不好用，点右上角「反馈」告诉我。</p><strong>${new URL(origin).host}</strong></div><img src="${qr}"></aside>
@@ -91,7 +97,11 @@ try {
     () =>
       [...document.querySelectorAll('section p, aside p')].every(
         (e) => e.getBoundingClientRect().height < 50,
-      ) && document.querySelector('aside').getBoundingClientRect().bottom <= 1410,
+      ) &&
+      document.querySelector('aside').getBoundingClientRect().bottom <= 1410 &&
+      document.querySelector('article').getBoundingClientRect().bottom + 12 <=
+        document.querySelector('aside').getBoundingClientRect().top &&
+      Array.from(document.querySelectorAll('section')).every((e) => e.scrollWidth <= e.clientWidth),
   )
   if (!fits) throw new Error('Check the Chinese font or line wrapping before publishing this poster.')
   await page.screenshot({ path: 'public/share-mobile.png' })
@@ -105,12 +115,12 @@ try {
   header{gap:14px;font-size:39px;font-weight:800}
   header span{color:#3655c2;font-weight:700;letter-spacing:1.8px;margin-left:7px;font-size:19px}
   header img{width:60px}
-  h1{font-size:67px;line-height:1.26;margin:26px 0 8px;letter-spacing:-2px}
+  h1{font-size:67px;line-height:1.26;margin:17px 0 8px;letter-spacing:-2px}
   u{text-decoration:none;background:linear-gradient(transparent 78%,#ffcf61 0)}
-  h2{font-size:25px;font-weight:500;color:#415674;margin:10px 0 29px}
+  h2{font-size:25px;font-weight:500;color:#415674;margin:10px 0 18px}
   .shop{position:absolute;width:520px;right:28px;top:54px}
-  article{display:grid;grid-template-columns:repeat(3,200px);gap:14px}
-  section{gap:10px;padding:13px;border-radius:16px;background:white;box-shadow:0 3px 1px #344ae408}
+  article{display:grid;grid-template-columns:repeat(3,200px);gap:11px}
+  section{gap:10px;padding:9px 13px;border-radius:16px;background:white;box-shadow:0 3px 1px #344ae408}
   section b{font-size:22px;white-space:nowrap}
   section p{display:none}
   i{width:39px;height:39px;border-radius:12px;justify-content:center}svg{width:25px}
@@ -120,7 +130,7 @@ try {
   aside{position:absolute;bottom:44px;font-size:22px;color:#3452bc;font-weight:650}
   </style><header><img src="${img('favicon')}" />顺手铺<span>SHUNSHOU STORE</span></header>
   <h1>今天想<u>搞定</u>什么？</h1>
-  <h2>九个网页小工具，免注册，打开就能用。</h2>
+  <h2>十二个网页小工具，免注册，打开就能用。</h2>
   <img class="shop" src="${img('shop')}"/><article>${features}</article>
   <aside>${new URL(origin).host}</aside>
   <footer><div>扫码试试<small>欢迎来留反馈</small></div><img src="${qr}"/></footer></html>`)

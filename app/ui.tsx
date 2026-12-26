@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, useCallback, type ReactNode } from 'react'
 import { Check, Copy as CopySvg, LoaderCircle, X, TriangleAlert, Info } from 'lucide-react'
 import { DAY, describeDuration } from '@/lib/common'
 import { copy, create, fault, type Job } from '@/lib/client'
@@ -11,6 +11,42 @@ export function useBrowserReady() {
     stay,
     () => true,
     () => false,
+  )
+}
+// Wake once at the next boundary, rather than updating the whole page every
+// second. Long rooms can exceed the signed 32-bit timeout supported by browsers.
+export function useDeadline(until?: number, maxLead?: number) {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!until || !Number.isFinite(until)) return () => {}
+      let timer: number | undefined
+      const schedule = () => {
+        window.clearTimeout(timer)
+        if (document.hidden) return
+        const now = Date.now()
+        const start = maxLead ? until - maxLead : 0
+        const next = start > now ? start : until
+        if (next > now) timer = window.setTimeout(schedule, Math.min(next - now, 2_147_000_000))
+        notify()
+      }
+      document.addEventListener('visibilitychange', schedule)
+      schedule()
+      return () => {
+        window.clearTimeout(timer)
+        document.removeEventListener('visibilitychange', schedule)
+      }
+    },
+    [until, maxLead],
+  )
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      if (!until) return 'ready'
+      const now = Date.now()
+      if (now >= until) return 'expired'
+      return maxLead && until - now > maxLead ? 'early' : 'ready'
+    },
+    () => 'ready',
   )
 }
 export function Notice({ children, bad = false }: { children: ReactNode; bad?: boolean }) {
@@ -75,7 +111,7 @@ export function Copy({
   label = '复制',
   className = 'btn',
 }: {
-  value: string
+  value: string | (() => string)
   label?: string
   className?: string
 }) {
@@ -90,7 +126,7 @@ export function Copy({
       onClick={async () => {
         clearTimeout(timer.current)
         try {
-          await copy(value)
+          await copy(typeof value === 'function' ? value() : value)
           set('已复制')
         } catch {
           set('请手动复制')

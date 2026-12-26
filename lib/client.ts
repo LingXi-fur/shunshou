@@ -1,3 +1,5 @@
+import { request } from '@/lib/transport'
+export { request, ApiError } from '@/lib/transport'
 import { CAP, HEX, rid, channelOf, type Info, type Kind, type Tool } from './common'
 export type Job = { kind: Kind; title: string; ttl: number; data: Info }
 export type Visit = { kind: Kind; key: string; title: string; expires: number; admin: boolean }
@@ -72,44 +74,6 @@ export function feedbackLink(tool: Tool | 'home') {
 export function fault(e: unknown) {
   return e instanceof Error ? e.message : '未能完成，请稍后再试。'
 }
-export class ApiError extends Error {
-  status: number
-  constructor(message: string, status: number) {
-    super(message)
-    this.status = status
-  }
-}
-export async function request<T = unknown>(dto: Record<string, unknown>, file?: Blob): Promise<T> {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), file ? 120000 : 35000)
-  try {
-    const data = JSON.stringify(dto)
-    const headers: Record<string, string> = {
-      'X-Shunshou': '1',
-      'Content-Type': file ? 'application/octet-stream' : 'application/json',
-    }
-    if (file) headers['X-Meta'] = encodeURIComponent(data)
-    const response = await fetch(file ? '/api/upload' : '/api/v1', {
-      method: 'POST',
-      headers,
-      referrerPolicy: 'no-referrer',
-      cache: 'no-store',
-      body: file || data,
-      signal: controller.signal,
-    })
-    if (!response.ok) {
-      const hint = (await response.json().catch(() => ({}))) as { message?: string }
-      throw new ApiError(hint.message || '服务暂时不可用，请稍后再试。', response.status)
-    }
-    if (dto.op === 'download') return (await response.blob()) as T
-    return await response.json()
-  } catch (e) {
-    if (e instanceof ApiError) throw e
-    throw new ApiError('连接中断，请刷新确认状态后再试。', 0)
-  } finally {
-    clearTimeout(timeout)
-  }
-}
 export async function create(job: Job) {
   const result = await request<RemoteResult>({ ...job, op: 'create' })
   track({ key: result.key, expires: result.expires, kind: job.kind, title: job.title, admin: true })
@@ -126,24 +90,7 @@ export function dateTime(value: number, zone?: string) {
     hourCycle: 'h23',
   }).format(value)
 }
-export async function copy(value: string) {
-  if (!value) throw new Error('内容为空。')
-  try {
-    await navigator.clipboard.writeText(value)
-    return
-  } catch {}
-  const node = document.createElement('textarea')
-  node.value = value
-  node.style.position = 'fixed'
-  node.style.opacity = '0'
-  document.body.appendChild(node)
-  node.select()
-  try {
-    if (!document.execCommand('copy')) throw new Error('请长按或选中内容后复制。')
-  } finally {
-    node.remove()
-  }
-}
+export { copy } from './clipboard'
 export function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -164,7 +111,8 @@ export async function canvasOf(file: Blob, limit = 3800) {
     await img.decode().catch(() => {
       throw new Error('图片解码失败，请使用 JPG、PNG 或 WebP。')
     })
-    if (img.naturalWidth * img.naturalHeight > 66000000) throw new Error('图片分辨率过高，请先缩小图片。')
+    if (img.naturalWidth * img.naturalHeight > 66000000)
+      throw new Error('图片分辨率过高，请先缩小图片。')
     const ratio = Math.min(1, limit / Math.max(img.naturalWidth, img.naturalHeight))
     const c = document.createElement('canvas')
     c.width = Math.max(1, Math.round(img.naturalWidth * ratio))
@@ -192,16 +140,18 @@ export async function compress(file: Blob, max = 780, bytes = 78000) {
   if (url.length > bytes) throw new Error('图片太复杂，请适当缩小。')
   return url
 }
-export async function zip(files: { name: string; blob: Blob }[], name: string) {
+export async function zip(files: { name: string; blob: Blob }[], name: string, signal?: AbortSignal) {
   if (!files.length) throw new Error('没有可下载的文件。')
   const { zipSync } = await import('fflate')
   const map: Record<string, Uint8Array> = Object.create(null)
   for (const f of files) {
+    signal?.throwIfAborted()
     let path = f.name,
       k = 2
     while (Object.hasOwn(map, path)) path = String(k++) + '_' + f.name
     map[path] = new Uint8Array(await f.blob.arrayBuffer())
   }
+  signal?.throwIfAborted()
   const bytes = zipSync(map, { level: 0 })
   save(new Blob([bytes as BlobPart], { type: 'application/zip' }), name + '.zip')
 }

@@ -26,13 +26,10 @@ export function feedbackCsv(rows: Note[], names: Record<Screen, string>) {
     n.category,
     n.message,
   ])
-  return (
-    '\uFEFF' +
-    [['回执编号', '提交时间（UTC）', '工具', '类型', '反馈内容'], ...entries]
-      .map((fields) => fields.map(cell).join(','))
-      .join('\r\n') +
-    '\r\n'
-  )
+  return rowsCsv([['回执编号', '提交时间（UTC）', '工具', '类型', '反馈内容'], ...entries])
+}
+export function rowsCsv(rows: string[][]) {
+  return '\uFEFF' + rows.map((fields) => fields.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 export function feedbackJson(rows: Note[]) {
   return JSON.stringify(

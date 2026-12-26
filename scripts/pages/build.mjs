@@ -1,4 +1,6 @@
 import { build } from 'vite'
+import { render } from '../light/prerender.mjs'
+import { rolldownOptions } from '../light/chunks.mjs'
 import react from '@vitejs/plugin-react'
 import { copyFileSync, cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,13 +18,22 @@ await build({
   publicDir: false,
   resolve: {
     alias: [
+      { find: '@/lib/transport', replacement: join(source, 'offline.ts') },
       { find: '@/lib/hosting', replacement: join(source, 'hosting.ts') },
       { find: '@', replacement: root },
     ],
   },
   plugins: [react()],
-  build: { outDir: out, emptyOutDir: true, sourcemap: false },
+  build: { outDir: out, emptyOutDir: true, sourcemap: false, rolldownOptions },
 })
+const html = join(out, 'index.html')
+const snapshot = await render()
+const document = readFileSync(html, 'utf8')
+assert(document.includes('<!--front-->') && snapshot.includes('local-shelf'))
+writeFileSync(
+  html,
+  document.replace('<!--front-->', () => snapshot),
+)
 for (const filename of readdirSync(join(out, 'assets'))) {
   if (filename.endsWith('.js')) {
     const src = readFileSync(join(out, 'assets', filename), 'utf8')

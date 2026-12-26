@@ -1,9 +1,9 @@
 'use client'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Download, UploadCloud, FileArchive, Trash2, CheckCircle2, FolderOpen } from 'lucide-react'
 import { DAY, MB, ext, formats, readSize, safeName, type Item } from '@/lib/common'
 import { dateTime, fault, save, zip } from '@/lib/client'
-import { Create, Expiry, TaskTitle, Copy, Confirm, Spinner, Notice, Modal } from './ui'
+import { Create, Expiry, TaskTitle, Copy, Confirm, Spinner, Notice, Modal, useDeadline } from './ui'
 import { printBytes } from '@/lib/image-plan'
 import type { RoomProps } from './room'
 const PrepareFile = lazy(() => import('./pictures').then((m) => ({ default: m.PrepareFile })))
@@ -21,12 +21,6 @@ export default function Collect() {
   const [title, t] = useState(''),
     [ttl, setTTL] = useState(quick ? 3600000 : 7 * DAY),
     [due, setDue] = useState('')
-  const [now, clock] = useState(Date.now)
-  useEffect(() => {
-    if (!due) return
-    const id = window.setInterval(() => clock(Date.now()), 10000)
-    return () => window.clearInterval(id)
-  }, [due])
   const [roster, write] = useState(''),
     [limit, setLimit] = useState(10),
     [rename, setRename] = useState(true)
@@ -38,8 +32,9 @@ export default function Collect() {
     .filter(Boolean)
   const unique = Array.from(new Set(list))
   const deadline = due ? +new Date(due) : undefined
+  const windowState = useDeadline(deadline, ttl)
   const issue =
-    deadline && (deadline <= now || deadline > now + ttl)
+    windowState !== 'ready'
       ? '截止时间必须晚于现在并早于链接过期。'
       : unique.length > 160
         ? '每个收集箱最多 160 项。'
@@ -96,7 +91,6 @@ export default function Collect() {
             type="datetime-local"
             value={due}
             onChange={(e) => {
-              clock(Date.now())
               setDue(e.target.value)
             }}
           />
@@ -170,18 +164,13 @@ export function DropRoom({ room, saving, add, edit, download }: RoomProps) {
     [bad, err] = useState(''),
     [busy, load] = useState('')
   const [trash, remove] = useState<Item | null>(null),
-    [done, setDone] = useState(false),
-    [now, clock] = useState(Date.now)
+    [done, setDone] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const [editImage, openEditor] = useState(false)
   const [source, keep] = useState<File>()
   const allowsPicture = allowed.some((t) => imageFormats.includes(t))
   const canPrepare = allowsPicture || allowed.includes('pdf')
-  useEffect(() => {
-    const handle = setInterval(() => clock(Date.now()), 10000)
-    return () => clearInterval(handle)
-  }, [])
-  const due = cfg.due && cfg.due <= now
+  const due = useDeadline(cfg.due) === 'expired'
   const editable = !room.closed && !due
   const size = room.items.reduce((a, b) => a + (b.data.size || 0), 0)
   const missing = roster.filter((x) => !room.items.some((y) => y.data.name === x))

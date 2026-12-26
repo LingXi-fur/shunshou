@@ -19,6 +19,7 @@ try {
   process.env.SHUNSHOU_TEST_PAGES = '1'
   await import('./media.mjs')
   await import('./pictures.mjs')
+  await import('./organize.mjs')
 } finally {
   await server.close()
 }

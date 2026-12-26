@@ -1,20 +1,34 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import { ArrowRight, RefreshCw, FlaskConical } from 'lucide-react'
 import { DAY, titleOf, tools, type Tool, type Item, type Snapshot, type Submission } from '@/lib/common'
 import { hosted } from '@/lib/catalog'
 import { Notice, Spinner, useBrowserReady } from './ui'
-import { PickRoom } from './pick'
-import { TimeRoom } from './time'
-import { DropRoom } from './collect'
-import { DeskRoom } from './desk'
-import { SharedDiff } from './compare'
-import Mask from './mask'
-import Pictures from './pictures'
 import { isImageMode } from '@/lib/image-plan'
 import type { RoomProps } from './room'
 
+const PickRoom = lazy(() => import('./pick').then((m) => ({ default: m.PickRoom })))
+const TimeRoom = lazy(() => import('./time').then((m) => ({ default: m.TimeRoom })))
+const DropRoom = lazy(() => import('./collect').then((m) => ({ default: m.DropRoom })))
+const DeskRoom = lazy(() => import('./desk').then((m) => ({ default: m.DeskRoom })))
+const SharedDiff = lazy(() => import('./compare').then((m) => ({ default: m.SharedDiff })))
+const Mask = lazy(() => import('./mask'))
+const Pictures = lazy(() => import('./pictures'))
+const Organize = lazy(() => import('./organize'))
+const Split = lazy(() => import('./split'))
+
 const instructions: Record<Tool, [string, string, string]> = {
+  roster: [
+    '作业收齐了吗？',
+    '有一份文件里写了两个人的名字。点「确认归属」，核对后试着复制缺交提醒。',
+    '核对自己的名单',
+  ],
+  groups: ['八个人分两组', '可以指定组长、手动交换成员，也可以切到不重复抽签。', '用自己的名单'],
+  split: [
+    '周末出游怎么算？',
+    '四个人一起吃饭，三个人打了车。试着登记一笔已转账，看看余额。',
+    '新建账本',
+  ],
   compress: ['上传限制 100 KB', '用三张明信片试试大小上限，下载后比较画质。', '压缩自己的图片'],
   stitch: ['拼一张旅行长图', '调整顺序和间距，选择横排或竖排。', '拼接自己的图片'],
   pdf: ['明信片合集', '试试逐页自动横竖排版，生成一份 PDF。', '制作自己的 PDF'],
@@ -25,7 +39,20 @@ const instructions: Record<Tool, [string, string, string]> = {
   diff: ['集合通知改了哪里？', '切换左右对比和合并查看，也能导出改动清单。', '对比自己的文件'],
   mask: ['分享前遮住隐私', '用虚构的联系卡试试自动识别，再手动画框补漏。', '处理自己的截图'],
 }
-const order: Tool[] = ['pick', 'diff', 'mask', 'time', 'collect', 'desk', 'compress', 'stitch', 'pdf']
+const order: Tool[] = [
+  'roster',
+  'groups',
+  'split',
+  'pick',
+  'diff',
+  'mask',
+  'time',
+  'collect',
+  'desk',
+  'compress',
+  'stitch',
+  'pdf',
+]
 const roster = ['小林', '小乔', '小夏', '小安']
 const sampleContent = ['清晨的街道', '下雨的公园', '发光的橱窗', '路边的小猫']
 const exampleFile = (n: number) =>
@@ -176,6 +203,8 @@ function Session({ tool }: { tool: Tool }) {
     },
     download: async (id) => exampleFile(Number(id.split('-')[1])),
   }
+  if (tool === 'roster' || tool === 'groups') return <Organize mode={tool} example />
+  if (tool === 'split') return <Split example />
   if (isImageMode(tool)) return <Pictures mode={tool} example />
   if (tool === 'diff') return <SharedDiff room={room} />
   if (tool === 'mask') return <SampleMask />

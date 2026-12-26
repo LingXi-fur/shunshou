@@ -7,7 +7,7 @@ body:
     id: area
     attributes:
       label: 工具
-      options: [首页, 图片压缩, 拼长图, 图片转 PDF, 版本对比, 帮我选, 截图打码, 都有空吗, 收齐了吗, 临时小屋, 其他]
+      options: [首页, 名单核对, 抽签分组, AA 分账, 图片压缩, 拼长图, 图片转 PDF, 版本对比, 帮我选, 截图打码, 都有空吗, 收齐了吗, 临时小屋, 其他]
     validations:
       required: true
   - type: textarea

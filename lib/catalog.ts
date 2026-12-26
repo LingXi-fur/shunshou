@@ -3,6 +3,27 @@ export const catalog: Record<
   Tool,
   { en: string; desc: string; tag: string; example: string; hue: string }
 > = {
+  roster: {
+    en: 'Roster Check',
+    desc: '对照两份名单或文件名，找出缺交和重复。',
+    example: '粘贴两份名单，或选一批文件，按姓名或学号核对。',
+    tag: '缺交提醒',
+    hue: 'blue',
+  },
+  groups: {
+    en: 'Team Picker',
+    desc: '随机分组、固定组长，或分轮抽签。',
+    example: '导入名单，均衡分组或一轮轮抽取，抽过的人不再重复。',
+    tag: '不重复抽签',
+    hue: 'mint',
+  },
+  split: {
+    en: 'Split Bills',
+    desc: '多人垫付、分开算每一笔，列出谁付给谁。',
+    example: '聚餐、出游有人先付？逐笔选参与人，最后一起结算。',
+    tag: '多人分摊',
+    hue: 'coral',
+  },
   compress: {
     en: 'Image Compressor',
     desc: '把照片压到指定 KB，也能固定像素。',
@@ -70,6 +91,9 @@ export const catalog: Record<
 export const hosted = 'https://shunshou.quietflame35.chatgpt.site'
 export const github = 'https://github.com/LingXi-fur/shunshou'
 export const routes: Screen[] = [
+  'roster',
+  'groups',
+  'split',
   'compress',
   'stitch',
   'pdf',

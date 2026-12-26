@@ -1,4 +1,4 @@
-import vinext from "vinext";
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
@@ -36,12 +36,29 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command }) => {
   configureToolEnvironment(process.cwd());
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
+  if (command === "build") {
+    // The fixed screens were rendered once by prebuild. Only the small HTTP
+    // handler and room API need to run on the Worker.
+    return {
+      define: { __STORE_PAGES__: readFileSync("work/quick-html/pages.json", "utf8") },
+      build: { minify: true, sourcemap: false },
+      plugins: [
+        sites({mockAuth:false}),
+        cloudflare({
+          viteEnvironment: { name: "server" },
+          inspectorPort: false,
+          config: { ...localBindingConfig, main: "./worker/production.ts" },
+        }),
+      ],
+    };
+  }
+  const { default: vinext } = await import("vinext");
   return {
     server: {
       ...(managedLinux

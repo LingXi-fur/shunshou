@@ -9,6 +9,10 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  Search,
+  ListChecks,
+  Shuffle,
+  Wallet,
   Minimize2,
   GalleryVerticalEnd,
   FileImage,
@@ -29,9 +33,11 @@ import {
 import { catalog, github } from '@/lib/catalog'
 import { titleOf, tools, roomName, type Screen, type Tool } from '@/lib/common'
 import { dateTime, feedbackLink, forget, recent, urlFor, currentKey, type Visit } from '@/lib/client'
-import { Copy, Modal, Spinner } from './ui'
+import { Copy, Modal, Spinner, useBrowserReady } from './ui'
 import { InfoPage } from './support'
 import { isImageMode } from '@/lib/image-plan'
+const Organize = lazy(() => import('./organize'))
+const Split = lazy(() => import('./split'))
 const Pictures = lazy(() => import('./pictures'))
 const Demo = lazy(() => import('./demo'))
 const Promote = lazy(() => import('./share'))
@@ -43,6 +49,9 @@ const Schedule = lazy(() => import('./time'))
 const Collect = lazy(() => import('./collect'))
 const Desk = lazy(() => import('./desk'))
 const icons = {
+  roster: ListChecks,
+  groups: Shuffle,
+  split: Wallet,
   compress: Minimize2,
   stitch: GalleryVerticalEnd,
   pdf: FileImage,
@@ -53,8 +62,49 @@ const icons = {
   collect: PackageOpen,
   desk: PanelsTopLeft,
 }
-const order: Tool[] = ['compress', 'stitch', 'pdf', 'diff', 'pick', 'mask', 'time', 'collect', 'desk']
-const apps = { diff: Compare, pick: Pick, mask: Mask, time: Schedule, collect: Collect, desk: Desk }
+const order: Tool[] = [
+  'roster',
+  'groups',
+  'split',
+  'compress',
+  'stitch',
+  'pdf',
+  'diff',
+  'pick',
+  'mask',
+  'time',
+  'collect',
+  'desk',
+]
+const filters: [string, Tool[]][] = [
+  ['全部', order],
+  ['图片文档', ['compress', 'stitch', 'pdf', 'diff', 'mask']],
+  ['名单分账', ['roster', 'groups', 'split']],
+  ['多人协作', ['pick', 'time', 'collect', 'desk']],
+]
+const terms: Record<Tool, string> = {
+  roster: '对名单 查重 名册 未交 谁没交 统计 匹配 excel csv 作业',
+  groups: '随机 抽奖 组队 挑人 点名 分队 摇号',
+  split: 'aa 记账 算账 平摊 费用 饭钱 账单 聚餐 报销',
+  compress: '缩小 压缩 改尺寸 jpg png webp 报名照',
+  stitch: '长截图 合并图片 拼图 图片拼接',
+  pdf: '文档 作业 图片合并',
+  diff: '找不同 对照 文本 docx pdf 修订 比较 差异',
+  mask: '隐私 遮挡 二维码 条码 电话 号码 马赛克',
+  pick: '帮我选 选择困难 二选一 盲投 投票',
+  time: '日程 排期 时间表 投票 会议',
+  collect: '作业 收集箱 上传 缺交 交文件 收图',
+  desk: '聊天室 留言 临时传文件 便签 待办 白板 剪贴板',
+}
+const apps = {
+  split: Split,
+  diff: Compare,
+  pick: Pick,
+  mask: Mask,
+  time: Schedule,
+  collect: Collect,
+  desk: Desk,
+}
 function SlowLoad() {
   const [slow, set] = useState(false)
   useEffect(() => {
@@ -103,6 +153,16 @@ function Mark({ id }: { id: Tool }) {
   )
 }
 function Hub() {
+  const ready = useBrowserReady()
+  const [category, choose] = useState(0)
+  const [query, search] = useState('')
+  const q = query.trim().normalize('NFKC').toLowerCase()
+  const filtered = filters[category][1].filter((key) =>
+    [titleOf[key], catalog[key].desc, catalog[key].tag, catalog[key].en, terms[key]]
+      .join(' ')
+      .toLowerCase()
+      .includes(q),
+  )
   return (
     <>
       <section className="hero">
@@ -134,11 +194,62 @@ function Hub() {
           </a>
         </div>
       </div>
+      <div className="shelf-filters">
+        <div className="tool-categories" role="group" aria-label="工具分类">
+          {filters.map(([label], i) => (
+            <button
+              key={label}
+              disabled={!ready}
+              aria-pressed={category === i}
+              onClick={() => {
+                choose(i)
+                search('')
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="people-search">
+          <Search size={17} />
+          <input
+            type="search"
+            disabled={!ready}
+            placeholder="搜索工具或用途"
+            aria-label="搜索工具或用途"
+            value={query}
+            onChange={(e) => {
+              search(e.target.value)
+              choose(0)
+            }}
+          />
+        </label>
+      </div>
+      {!filtered.length && (
+        <div className="panel empty">
+          <b>没有找到对应的工具</b>
+          <button
+            className="text-link"
+            onClick={() => {
+              search('')
+              choose(0)
+            }}
+          >
+            查看全部工具
+          </button>
+        </div>
+      )}
       <div className="shelf">
-        {order.map((key) => {
+        {filtered.map((key) => {
           const item = catalog[key]
           return (
-            <a className={'product ' + item.hue} key={key} href={'/' + key}>
+            <a
+              className={'product ' + item.hue}
+              key={key}
+              href={'/' + key}
+              data-filter={filters.findIndex(([, list], i) => i > 0 && list.includes(key))}
+              data-terms={terms[key] + ' ' + item.en}
+            >
               <div className="row between">
                 <Mark id={key} />
                 <span className="product-tag">{item.tag}</span>
@@ -152,7 +263,7 @@ function Hub() {
     </>
   )
 }
-function HistoryList({ close }: { close: () => void }) {
+export function HistoryList({ close }: { close: () => void }) {
   const [visits, set] = useState<Visit[]>(() => recent())
   return (
     <Modal title="最近使用" close={close}>
@@ -201,7 +312,11 @@ export default function Shop({ page }: { page: Screen }) {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [access, tool])
-  const App = tool && !isImageMode(tool) ? apps[tool] : null
+  const newPage =
+    tool === 'roster' || tool === 'groups' || tool === 'split'
+      ? { target: '_blank', rel: 'noreferrer' }
+      : {}
+  const App = tool && !isImageMode(tool) && tool !== 'roster' && tool !== 'groups' ? apps[tool] : null
   return (
     <>
       <header className="navbar">
@@ -227,7 +342,7 @@ export default function Shop({ page }: { page: Screen }) {
               </svg>
               GitHub
             </a>
-            <a className="nav-feedback" href={feedbackLink(tool || 'home')}>
+            <a className="nav-feedback" href={feedbackLink(tool || 'home')} {...newPage}>
               <MessageSquarePlus />
               反馈
             </a>
@@ -273,7 +388,16 @@ export default function Shop({ page }: { page: Screen }) {
                         <p>{catalog[tool].example}</p>
                       </div>
                     </div>
-                    {isImageMode(tool) ? (
+                    {tool === 'roster' || tool === 'groups' ? (
+                      <Organize
+                        mode={tool}
+                        onMode={(next) => {
+                          window.history.replaceState(window.history.state, '', '/' + next)
+                          document.title = titleOf[next] + ' · 顺手铺'
+                          select(next)
+                        }}
+                      />
+                    ) : isImageMode(tool) ? (
                       <Pictures
                         mode={tool}
                         onMode={(next) => {
@@ -300,7 +424,9 @@ export default function Shop({ page }: { page: Screen }) {
               <span>/</span>
               {titleOf[page]}
             </div>
-            <Suspense fallback={<SlowLoad />}>{page === 'try' ? <Demo /> : <Promote />}</Suspense>
+            <Suspense fallback={<SlowLoad />}>
+              {access === null ? <SlowLoad /> : page === 'try' ? <Demo /> : <Promote />}
+            </Suspense>
           </ToolBoundary>
         ) : (
           <InfoPage page={page} />
@@ -310,7 +436,9 @@ export default function Shop({ page }: { page: Screen }) {
         <div className="row">
           <span>顺手铺</span>
           <span className="dot">·</span>
-          <a href="/privacy">使用与隐私</a>
+          <a href="/privacy" {...newPage}>
+            使用与隐私
+          </a>
           <a href={github} target="_blank" rel="noreferrer">
             GitHub
           </a>
@@ -318,9 +446,13 @@ export default function Shop({ page }: { page: Screen }) {
         <div className="row">
           {here && tool && <Copy value={here} className="link-button" label="复制工具地址" />}
           {page !== 'inbox' && page !== 'share' && (
-            <a href={tool ? '/share?tool=' + tool : '/share'}>分享顺手铺</a>
+            <a {...newPage} href={tool ? '/share?tool=' + tool : '/share'}>
+              分享顺手铺
+            </a>
           )}
-          <a href={feedbackLink(tool || 'home')}>意见反馈</a>
+          <a href={feedbackLink(tool || 'home')} {...newPage}>
+            意见反馈
+          </a>
         </div>
       </footer>
       {list && <HistoryList close={() => setList(false)} />}

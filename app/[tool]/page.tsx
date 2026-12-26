@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = titleOf[s],
     description =
       s === 'try'
-        ? '用示例图片试压缩、拼接、转 PDF，也能体验投票和收文件，无需创建房间。'
+        ? '用示例名单分组，试算出游账单，也能体验压图、投票和收文件，无需创建房间。'
         : s === 'share'
           ? '复制可转发的介绍，保存顺手铺二维码海报。'
           : catalog[s as Tool]?.desc

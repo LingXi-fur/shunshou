@@ -2,12 +2,20 @@
 
 ## 架构
 
-前端使用 React，页面由 Vinext 提供。`worker/index.ts` 接受同源 API 请求，`worker/api.ts` 处理协作与反馈。文本、房间权限摘要和元数据存在 D1，收集到的文件存在 R2。照片压缩、拼图、图片转 PDF、PDF 与 DOCX 提取和打码识别发生在浏览器。
+前端使用 React 和 TypeScript。开发热更新使用 Vinext 和 `worker/index.ts`。正式构建用 Vite 预渲染 18 个固定页面，`worker/production.ts` 直接返回页面。两个入口共用 `worker/http.ts`，由 `worker/api.ts` 处理同源协作与反馈请求。文本、房间权限摘要和元数据存在 D1，收集到的文件存在 R2。名单核对、抽签分组、AA 分账和结果图生成都在浏览器本地完成，不需要新增数据库表。照片压缩、拼图、图片转 PDF、PDF 与 DOCX 提取和打码识别也发生在浏览器。
 
 1. 按 README 安装并构建。开发环境使用项目下独立的 `.wrangler/state`。首次执行一次 `npm run db:local`，之后按顺序应用新增的 `drizzle/*.sql`。不要在已有数据库上重放初始化脚本。
 2. 自托管时替换 `lib/catalog.ts`、站点地图、分享图和反馈模板中的演示站地址。在 Sites 创建自己的项目，使用新项目标识配置 `.openai/hosting.json`。保留逻辑绑定 `DB` 和 `BUCKET`。不要复用别人的站点标识和本地状态。
 3. 带服务端的部署需要 `dist/server/index.js`、`dist/client`、D1 和 R2。使用独立的生产数据库与私有存储桶。首次发布前应用对应迁移。托管平台按自身配置提供 HTTPS、资源和请求转发。
 4. 为反馈收件箱生成自己的随机管理凭据。检查访问控制和上传限额后再向公众开放。公开站点可能消耗托管配额，请按自己的场景配置预算和滥用处理。
+
+## 轻量构建和检查
+
+用 `npm run build` 完成主站构建。该命令会先生成工具页面、浏览器资源和按需加载的代码块，再打包 Worker。不要跳过前置步骤直接上传开发目录。`public/engine`、`public/quick` 和 `work/quick-html` 是构建产物，不要在其中放手写文件。部署只取构建后的目录，页面和同一批带内容哈希的静态资源一起发布。
+
+再运行 `npm run build:pages` 和 `npm run test:footprint`，无需浏览器就能检查路由、静态入口体积及收件箱响应头。首页各自以 20 KiB 为上限，其中脚本最多 4 KiB，按文件分别做 gzip 级别 6 压缩。该检查只衡量本地初始资源。
+
+要验证切到后台时的轮询和过期逻辑，启动本地预览后运行 `npm run test:visibility`。测试在独立浏览器页内模拟可见状态和时间变化，不会修改系统时钟，也不创建真实房间。
 
 ## 反馈收件箱
 
@@ -27,7 +35,7 @@ node scripts/make-inbox.mjs https://example.org
 
 安装依赖后用 `npm run build:pages` 生成 `outputs/pages/`。本机构建完成后可用 `npm run test:pages` 启动一次性回环预览并验证识别及下载。发布时只取此目录内的静态产物，包括 `.nojekyll`、`engine/` 和许可说明。请勿直接发布 `outputs/` 整个目录。
 
-本机版入口为 `#compress`、`#stitch`、`#pdf`、`#diff` 和 `#mask`，相对资源路径支持项目子目录。构建会关闭只读分享并检查产物没有房间接口。多人协作及站内反馈指向 `lib/catalog.ts` 中的主站。
+本机版入口为 `#roster`、`#groups`、`#split`、`#compress`、`#stitch`、`#pdf`、`#diff` 和 `#mask`，相对资源路径支持项目子目录。构建会关闭只读分享并检查产物没有房间接口。多人协作及站内反馈指向 `lib/catalog.ts` 中的主站。
 
 保留 `engine/` 中的 WebP 编码器、模块工作线程及许可文件。兼容模式会从相同站点加载 `webp-worker.mjs` 和 `webp_enc.wasm`，静态服务应分别返回 JavaScript 和 WebAssembly 的 MIME 类型。没有用到 WebP 兼容模式的浏览器不会下载这些文件。
 

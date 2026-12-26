@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from 'react'
 import {
+  ListChecks,
+  Shuffle,
+  Wallet,
   Minimize2,
   GalleryVerticalEnd,
   FileImage,
@@ -15,20 +17,40 @@ import {
   ShieldCheck,
   Vote,
 } from 'lucide-react'
-import Pictures from '@/app/pictures'
 import { isImageMode } from '@/lib/image-plan'
-import Compare from '@/app/compare'
-import Mask from '@/app/mask'
 import { Copy } from '@/app/ui'
 import { catalog, github, hosted } from '@/lib/catalog'
 import { titleOf } from '@/lib/common'
-import '@/app/globals.css'
-import '@/app/photos.css'
-import './pages.css'
+const Pictures = lazy(() => import('@/app/pictures'))
+const Compare = lazy(() => import('@/app/compare'))
+const Mask = lazy(() => import('@/app/mask'))
+const Organize = lazy(() => import('@/app/organize'))
+const Split = lazy(() => import('@/app/split'))
 
-const local = ['compress', 'stitch', 'pdf', 'diff', 'mask'] as const
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="panel empty" role="alert">
+        <p>工具没有加载成功。请检查网络再试。</p>
+        <button className="btn" onClick={() => location.reload()}>
+          重新加载
+        </button>
+      </div>
+    )
+  }
+}
+
+const local = ['roster', 'groups', 'split', 'compress', 'stitch', 'pdf', 'diff', 'mask'] as const
 const online = ['pick', 'time', 'collect', 'desk'] as const
 const icons = {
+  roster: ListChecks,
+  groups: Shuffle,
+  split: Wallet,
   compress: Minimize2,
   stitch: GalleryVerticalEnd,
   pdf: FileImage,
@@ -41,6 +63,7 @@ const icons = {
 }
 type Tool = (typeof local)[number]
 function current() {
+  if (typeof location === 'undefined') return undefined
   return local.find((id) => location.hash === '#' + id)
 }
 function Mark({ id }: { id: Tool }) {
@@ -60,9 +83,9 @@ function Home() {
             <span /> SHUNSHOU STORE
           </div>
           <h1>
-            文件留在<span>本机</span>
+            数据留在<span>本机</span>
           </h1>
-          <p>压缩、拼图、转 PDF、对比文件和打码。无需登录。</p>
+          <p>核对名单、抽签分组、AA 分账，也能处理图片和文档。</p>
         </div>
         <img src="./shop.svg" width="508" height="240" alt="" fetchPriority="high" />
       </section>
@@ -82,7 +105,7 @@ function Home() {
             </div>
             <h3>{titleOf[id]}</h3>
             <p>
-              {isImageMode(id)
+              {isImageMode(id) || id === 'roster' || id === 'groups' || id === 'split'
                 ? catalog[id].desc
                 : id === 'diff'
                   ? '对比文字、PDF、DOCX 或图片，导出改动。'
@@ -107,22 +130,29 @@ function Home() {
           )
         })}
       </div>
-      <p className="muted small footnote">
-        首次识别文字需下载识别模型。关闭页面后，本机处理的内容不会保存在顺手铺。
-      </p>
+      <p className="muted small footnote">识别文字会按需加载模型。离开前请保存文件、名单或账本。</p>
     </>
   )
 }
-function App() {
+export default function App() {
   const [tool, setTool] = useState(current)
+  const [unsaved, setUnsaved] = useState(false)
   useEffect(() => {
     const onHash = () => {
+      if (
+        unsaved &&
+        current() !== 'split' &&
+        !window.confirm('账本还有改动没有保存。确定离开并清空账本吗？')
+      ) {
+        history.replaceState(history.state, '', '#split')
+        return
+      }
       setTool(current())
       window.scrollTo(0, 0)
     }
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
-  }, [])
+  }, [unsaved])
   useEffect(() => {
     document.title = (tool ? titleOf[tool] + ' · ' : '') + '顺手铺 · 本机工具'
   }, [tool])
@@ -167,18 +197,37 @@ function App() {
                 </p>
               </div>
             </div>
-            {isImageMode(tool) ? (
-              <Pictures
-                mode={tool}
-                onMode={(id) => {
-                  location.hash = id
-                }}
-              />
-            ) : tool === 'diff' ? (
-              <Compare />
-            ) : (
-              <Mask />
-            )}
+            <Boundary>
+              <Suspense
+                fallback={
+                  <p className="panel empty" role="status">
+                    正在打开工具…
+                  </p>
+                }
+              >
+                {tool === 'roster' || tool === 'groups' ? (
+                  <Organize
+                    mode={tool}
+                    onMode={(next) => {
+                      location.hash = next
+                    }}
+                  />
+                ) : tool === 'split' ? (
+                  <Split onUnsaved={setUnsaved} />
+                ) : isImageMode(tool) ? (
+                  <Pictures
+                    mode={tool}
+                    onMode={(id) => {
+                      location.hash = id
+                    }}
+                  />
+                ) : tool === 'diff' ? (
+                  <Compare />
+                ) : (
+                  <Mask />
+                )}
+              </Suspense>
+            </Boundary>
           </>
         ) : (
           <Home />
@@ -195,7 +244,11 @@ function App() {
           </a>
         </div>
         <Copy
-          value={location.origin + location.pathname + (tool ? '#' + tool : '')}
+          value={
+            typeof location === 'undefined'
+              ? '/'
+              : location.origin + location.pathname + (tool ? '#' + tool : '')
+          }
           className="link-button"
           label="复制本页地址"
         />
@@ -203,4 +256,3 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)

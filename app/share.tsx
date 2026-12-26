@@ -8,7 +8,7 @@ import { Copy, Notice, useBrowserReady } from './ui'
 type Destination = Tool | 'home'
 const title = '顺手铺 · 网页便利店'
 const intro =
-  '照片要压到 200 KB？几张作业图要交成一份 PDF？试试顺手铺。图片压缩、拼长图和转 PDF 都在浏览器里完成。还能对比文件、给截图打码、收作业、投票、约时间和临时协作。手机电脑打开就能用，无需注册。'
+  '收作业想知道谁没交？出门玩要分组、回来要算谁该转给谁？试试顺手铺。名单核对、抽签分组和 AA 分账都在浏览器里完成。还能压图、转 PDF、投票和约时间，无需注册。'
 const ask = '试完点右上角「反馈」，告诉我哪一步不顺手。'
 
 export default function Promote() {
@@ -108,7 +108,7 @@ export default function Promote() {
             </div>
           </div>
           <a className="poster-preview" href={image} target="_blank" rel="noreferrer">
-            <img src={image} alt="顺手铺九个工具和首页二维码，点开查看原图" />
+            <img src={image} alt="顺手铺十二个工具和首页二维码，点开查看原图" />
           </a>
           <p className="muted small">二维码打开顺手铺首页。手机上也可以点开原图，长按保存。</p>
           <a

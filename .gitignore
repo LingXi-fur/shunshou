@@ -44,6 +44,7 @@ yarn-error.log*
 # OS metadata
 .DS_Store
 /public/engine/
+/public/quick/
 *.log
 /test-results/
 /playwright-report/

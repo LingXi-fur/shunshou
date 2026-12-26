@@ -1,6 +1,6 @@
 {
   "name": "shunshou",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -18,12 +18,15 @@
     "build:pages": "node scripts/browser-assets.mjs && node scripts/pages/build.mjs",
     "prepare:assets": "node scripts/browser-assets.mjs",
     "predev": "node scripts/browser-assets.mjs",
-    "prebuild": "node scripts/browser-assets.mjs",
+    "prebuild": "node scripts/browser-assets.mjs && node scripts/light/build.mjs",
     "db:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_nappy_energizer.sql",
     "test:rooms": "node tests/rooms.mjs",
     "test:pages": "node tests/pages.mjs",
     "test:features": "node tests/features.mjs && node tests/early-feedback.mjs && node tests/inbox-ui.mjs",
-    "test:ui": "node tests/browser.mjs && node tests/media.mjs && node tests/pictures.mjs && node tests/prepare-file.mjs",
+    "test:ui": "node tests/browser.mjs && node tests/media.mjs && node tests/pictures.mjs && node tests/prepare-file.mjs && node tests/organize.mjs",
+    "test:organize": "node tests/organize.mjs",
+    "test:visibility": "node tests/visibility.mjs",
+    "test:footprint": "node tests/footprint.mjs",
     "test:pictures": "node tests/pictures.mjs && node tests/prepare-file.mjs"
   },
   "dependencies": {

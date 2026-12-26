@@ -1,0 +1,1 @@
+var e=()=>new URL(`engine`,document.baseURI).href;export{e as t};

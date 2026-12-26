@@ -139,8 +139,10 @@ function flattenedBlob(page: Page) {
     flatten(page).toBlob((v) => (v ? resolve(v) : reject(new Error('这张图片无法导出。'))), 'image/png'),
   )
 }
-export default function Mask() {
-  const [pages, pagesSet] = useState<Page[]>([]),
+export default function Mask({ example }: { example?: HTMLCanvasElement } = {}) {
+  const [pages, pagesSet] = useState<Page[]>(() =>
+      example ? [{ file: '练习联系卡.png', image: example, boxes: [], reviewed: false }] : [],
+    ),
     [index, select] = useState(0)
   const [err, error] = useState(''),
     [info, notify] = useState(''),
@@ -381,7 +383,12 @@ export default function Mask() {
                   识别与整列遮盖应用到所有图
                 </label>
               )}
-              <button className="btn" disabled={!!busy} aria-pressed={peek} onClick={() => reveal(!peek)}>
+              <button
+                className="btn"
+                disabled={!!busy}
+                aria-pressed={peek}
+                onClick={() => reveal(!peek)}
+              >
                 {peek ? <EyeOff /> : <Eye />}
                 {peek ? '返回遮盖预览' : '查看原图'}
               </button>

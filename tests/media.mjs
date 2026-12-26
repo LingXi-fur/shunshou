@@ -4,7 +4,10 @@ import { zipSync, unzipSync, strToU8 } from 'fflate'
 import qr from 'qrcode'
 import assert from 'node:assert/strict'
 const origin = process.env.SHUNSHOU_BASE_URL || 'http://127.0.0.1:4278'
-if (!['localhost', '127.0.0.1'].includes(new URL(origin).hostname)) throw new Error('Local fixtures only')
+if (!['localhost', '127.0.0.1'].includes(new URL(origin).hostname))
+  throw new Error('Local fixtures only')
+const pages = process.env.SHUNSHOU_TEST_PAGES === '1'
+const route = (name) => origin + (pages ? '/#' : '/') + name
 mkdirSync('work/screens', { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.BROWSER_BIN || undefined })
 let page
@@ -13,7 +16,8 @@ const net = [],
 const btn = (name) => page.getByRole('button', { name, exact: true })
 const click = async (name) => btn(name).click()
 const shot = (name) => page.screenshot({ path: 'work/screens/' + name + '.png', fullPage: true })
-const see = (text, timeout = 15000) => page.getByText(text, { exact: false }).first().waitFor({ timeout })
+const see = (text, timeout = 15000) =>
+  page.getByText(text, { exact: false }).first().waitFor({ timeout })
 const fixture = (name, base64) => ({
   name,
   mimeType: 'image/png',
@@ -75,11 +79,35 @@ try {
       net.push([r.method(), new URL(r.url()).pathname.slice(0, 45)])
   })
   page.on('response', (r) => {
-    if (r.status() >= 400) console.log('bad response', r.status(), new URL(r.url()).pathname.slice(0, 60))
+    if (r.status() >= 400)
+      console.log('bad response', r.status(), new URL(r.url()).pathname.slice(0, 60))
   })
   page.on('console', (m) => {
     if (m.type() === 'error') console.log('browser', m.text().slice(0, 125))
   })
+  if (pages)
+    await run('portal', async () => {
+      await page.goto(origin + '/')
+      await see('本机工具')
+      assert.equal(await page.locator('.local-shelf a').count(), 2)
+      assert.equal(await page.locator('.online-list a[href^="https://"]').count(), 4)
+      await shot('pages-desktop')
+      await page.setViewportSize({ width: 375, height: 812 })
+      await shot('pages-mobile')
+      for (const width of [320, 375, 768, 1150]) {
+        await page.setViewportSize({ width, height: 812 })
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+      }
+      await page.locator('.local-shelf a[href="#diff"]').click()
+      await click('试试示例')
+      await see('复制改动')
+      assert.equal(await btn('分享设置').count(), 0)
+      await page.locator('.breadcrumbs a').click()
+      await see('本机工具')
+      await page.locator('.local-shelf a[href="#mask"]').click()
+      await see('截图不上传')
+      await page.goto('about:blank')
+    })
   await run('doc', async () => {
     const docx = zipSync({
       'word/document.xml': strToU8(
@@ -90,7 +118,7 @@ try {
     await p.setContent('<p>Compare PDF Document</p>')
     const pdf = await p.pdf()
     await p.close()
-    await page.goto(origin + '/diff')
+    await page.goto(route('diff'))
     await page
       .locator('input[type=file]')
       .nth(0)
@@ -112,7 +140,7 @@ try {
     assert.ok(changes.toString().includes('星期三'))
   })
   await run('image', async () => {
-    await page.goto(origin + '/diff')
+    await page.goto(route('diff'))
     await click('图片')
     const blocks = page.locator('main .two > div')
     await blocks.nth(0).locator('input[type=file]').first().setInputFiles(files[0])
@@ -128,7 +156,7 @@ try {
     assert.ok(bytes.length > 500)
   })
   await run('mask', async () => {
-    await page.goto(origin + '/mask')
+    await page.goto(route('mask'))
     await page.locator('input[type=file]').setInputFiles(files)
     await see('第 2 张')
     await page.getByRole('checkbox', { name: /识别与整列/ }).uncheck()

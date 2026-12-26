@@ -1,11 +1,13 @@
 # 可以转发的介绍
 
-做了个叫「顺手铺」的网页便利店，手机和电脑都能用，不用注册。
+做了个不用注册的网页工具箱，叫「顺手铺」。
 
-两份文件哪里改了、头像选哪张、截图怎么打码、朋友哪天都有空、作业还差谁没交，打开就能试。还可以临时传一段文字、一起画白板或列待办。
+两份文件改了哪里、头像选哪张、截图怎么打码、聚餐哪天人最齐、作业还差谁没交，这里都能试。临时跟朋友传文字、一起画白板或列待办也可以。
 
-https://shunshou.quietflame35.chatgpt.site/
+[打开顺手铺](https://shunshou.quietflame35.chatgpt.site/)
 
-最想知道你用的是哪个工具，在哪一步觉得不顺手。点页面右上角「反馈」就能告诉我，不用留联系方式。
+最想听你说说哪一步不顺手。点右上角「反馈」就能告诉我，不用留联系方式。
 
-[保存带二维码的分享图](../public/share.png)
+---
+
+[复制纯文字](share.txt) · [选择工具生成介绍](https://shunshou.quietflame35.chatgpt.site/share) · [下载图文包](https://shunshou.quietflame35.chatgpt.site/share-kit.zip) · [横版配图](../public/share.png) · [竖版配图](../public/share-mobile.png)

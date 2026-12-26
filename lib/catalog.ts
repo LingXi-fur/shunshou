@@ -55,6 +55,8 @@ export const routes: Screen[] = [
   'time',
   'collect',
   'desk',
+  'try',
+  'share',
   'privacy',
   'feedback',
   'inbox',

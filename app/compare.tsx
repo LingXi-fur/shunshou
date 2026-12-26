@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FolderOpen, ImagePlus, ShieldCheck, Share2, RefreshCw } from 'lucide-react'
+import { sharingEnabled } from '@/lib/hosting'
 import { DAY, type Snapshot } from '@/lib/common'
 import { canvasOf, compress, fault, save } from '@/lib/client'
 import { compare, difference, readDocument } from '@/lib/diff'
@@ -412,14 +413,16 @@ export default function Compare() {
           <hr />
           <div className="row between">
             <span className="muted small">当前结果没有上传</span>
-            <button disabled={!!busy} className="btn" onClick={prepShare}>
-              <Share2 />
-              分享设置
-            </button>
+            {sharingEnabled && (
+              <button disabled={!!busy} className="btn" onClick={prepShare}>
+                <Share2 />
+                分享设置
+              </button>
+            )}
           </div>
         </section>
       )}
-      {share && (
+      {sharingEnabled && share && (
         <Modal title="创建只读分享" close={() => publish(null)}>
           <Notice>
             {mode === 'text'

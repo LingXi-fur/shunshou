@@ -1,3 +1,4 @@
+import { engineRoot } from '@/lib/hosting'
 import { bounds, scanBars, detectSensitive, type Word, type Box } from './privacy'
 import type { Worker as OcrWorker } from 'tesseract.js'
 export async function scanCodes(canvas: HTMLCanvasElement) {
@@ -38,7 +39,7 @@ export async function scanCodes(canvas: HTMLCanvasElement) {
 }
 export async function openReader(progress: (p: number) => void): Promise<OcrWorker> {
   const { createWorker, OEM, PSM } = await import('tesseract.js')
-  const base = location.origin + '/engine'
+  const base = engineRoot()
   const w = await createWorker(['chi_sim', 'eng'], OEM.LSTM_ONLY, {
     workerPath: base + '/worker.min.js',
     langPath: base,

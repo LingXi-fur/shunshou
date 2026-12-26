@@ -1,9 +1,10 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { CheckCircle2, MessageSquarePlus, MailOpen, RefreshCw, Trash2 } from 'lucide-react'
+import { CheckCircle2, MessageSquarePlus, MailOpen, RefreshCw, Download, Trash2 } from 'lucide-react'
 import { titleOf, tools, HEX, type Note, type Screen, type Tool } from '@/lib/common'
+import { categories, filterNotes, feedbackCsv, feedbackJson, type PageCursor } from '@/lib/inbox'
 import { github } from '@/lib/catalog'
-import { dateTime, fault, request } from '@/lib/client'
+import { dateTime, fault, request, save } from '@/lib/client'
 import { Confirm, Notice, Spinner } from './ui'
 function Feedback() {
   const [category, cat] = useState('遇到问题'),
@@ -84,7 +85,7 @@ function Feedback() {
             <label className="field">
               反馈类型
               <select value={category} onChange={(e) => cat(e.target.value)}>
-                {['遇到问题', '功能建议', '使用感受', '内容举报'].map((t) => (
+                {categories.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
               </select>
@@ -174,12 +175,31 @@ function Privacy() {
 }
 function Inbox() {
   const secret = useRef('')
-  const [notes, setNotes] = useState<Note[]>([]),
-    [faultText, err] = useState(''),
+  const [notes, setNotes] = useState<Note[]>([])
+  const [faultText, err] = useState(''),
     [loading, busy] = useState(false)
   const [removing, setRemoving] = useState(''),
-    [hasMore, setMore] = useState(false)
-  async function load(item?: string, older?: number) {
+    [before, setBefore] = useState<PageCursor | null>(null)
+  const [tool, area] = useState(''),
+    [category, kind] = useState(''),
+    [query, search] = useState('')
+  const matches = filterNotes(notes, tool, category, query)
+  const hasFilter = !!(tool || category || query.trim())
+  function clear() {
+    area('')
+    kind('')
+    search('')
+  }
+  function exportFile(format: 'csv' | 'json') {
+    if (!matches.length) return
+    const content = format === 'csv' ? feedbackCsv(matches, titleOf) : feedbackJson(matches)
+    const type = format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8'
+    save(
+      new Blob([content], { type }),
+      '顺手铺反馈-' + new Date().toISOString().slice(0, 10) + '-' + matches.length + '条.' + format,
+    )
+  }
+  async function load(item?: string, older?: PageCursor) {
     if (!HEX.test(secret.current)) {
       err('请从私有管理文件打开收件箱。')
       return
@@ -187,14 +207,19 @@ function Inbox() {
     busy(true)
     err('')
     try {
-      const res = await request<{ notes: Note[] }>({
+      const res = await request<{ notes: Note[]; more: boolean }>({
         op: item ? 'discard' : 'inbox',
         key: secret.current,
         item,
         data: older,
       })
+      if (item) {
+        setNotes((old) => old.filter((n) => n.id !== item))
+        return
+      }
       setNotes((old) => (older ? [...old, ...res.notes] : res.notes))
-      setMore(res.notes.length === 100)
+      const last = res.notes.at(-1)
+      setBefore(res.more && last ? { created: last.created, id: last.id } : null)
     } catch (e) {
       err(fault(e))
     } finally {
@@ -210,7 +235,7 @@ function Inbox() {
     void load()
   }, [])
   return (
-    <div className="stack narrow">
+    <div className="stack medium">
       <div className="row between">
         <h1>反馈收件箱</h1>
         <button className="btn" onClick={() => load()} disabled={loading}>
@@ -218,15 +243,83 @@ function Inbox() {
           刷新
         </button>
       </div>
-      <p className="small muted">最近 90 天的站内反馈。刷新网页后需要重新从管理文件进入。</p>
+      <p className="small muted">保留最近 90 天的反馈。刷新网页后，请从私有管理文件重新进入。</p>
       <Notice bad>{faultText}</Notice>
-      {!notes.length && !loading && !faultText && (
+      {!!notes.length && (
+        <section className="panel stack" aria-label="整理反馈">
+          <div className="row between">
+            <b>当前显示 {matches.length} 条</b>
+            <span className="small muted">
+              已加载 {notes.length} 条{before ? ' · 还有更早的反馈' : ''}
+            </span>
+          </div>
+          <div className="two">
+            <label className="field">
+              按工具筛选
+              <select value={tool} onChange={(e) => area(e.target.value)}>
+                <option value="">全部工具</option>
+                {(['home', ...tools] as const).map((v) => (
+                  <option key={v} value={v}>
+                    {titleOf[v]}（{notes.filter((n) => n.tool === v).length}）
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              按类型筛选
+              <select value={category} onChange={(e) => kind(e.target.value)}>
+                <option value="">全部类型</option>
+                {categories.map((v) => (
+                  <option key={v} value={v}>
+                    {v}（{notes.filter((n) => n.category === v).length}）
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="flex-input">
+            <input
+              type="search"
+              className="grow"
+              aria-label="搜索反馈"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              placeholder="搜索正文或回执编号"
+            />
+            <button className="btn" onClick={clear} disabled={!hasFilter}>
+              清空筛选
+            </button>
+          </div>
+          <div className="row between">
+            <div className="actions">
+              <button
+                className="btn"
+                disabled={!matches.length || loading}
+                onClick={() => exportFile('csv')}
+              >
+                <Download />
+                导出 CSV
+              </button>
+              <button
+                className="btn"
+                disabled={!matches.length || loading}
+                onClick={() => exportFile('json')}
+              >
+                <Download />
+                导出 JSON
+              </button>
+            </div>
+            <span className="small muted">只导出当前显示的内容，请私下保管。</span>
+          </div>
+        </section>
+      )}
+      {!matches.length && !loading && !faultText && (
         <div className="panel empty">
           <MailOpen />
-          暂时没有反馈
+          {notes.length ? '已加载的反馈里没有匹配项' : before ? '还有更早的反馈可加载' : '暂时没有反馈'}
         </div>
       )}
-      {notes.map((n) => (
+      {matches.map((n) => (
         <article key={n.id} className="panel stack">
           <div className="row between">
             <b>
@@ -237,14 +330,19 @@ function Inbox() {
           <p className="pre">{n.message}</p>
           <div className="row between">
             <span className="muted small">{n.id}</span>
-            <button className="icon" aria-label="删除这条反馈" onClick={() => setRemoving(n.id)}>
+            <button
+              className="icon"
+              disabled={loading}
+              aria-label="删除这条反馈"
+              onClick={() => setRemoving(n.id)}
+            >
               <Trash2 />
             </button>
           </div>
         </article>
       ))}
-      {hasMore && !loading && (
-        <button className="btn" onClick={() => load(undefined, notes.at(-1)?.created)}>
+      {before && !loading && (
+        <button className="btn" onClick={() => load(undefined, before)}>
           更早的反馈
         </button>
       )}

@@ -12,12 +12,16 @@ import {
   ShieldCheck,
   Trash2,
   Layers3,
+  CirclePlay,
+  Share2,
 } from 'lucide-react'
 import { catalog, github } from '@/lib/catalog'
 import { titleOf, tools, roomName, type Screen, type Tool } from '@/lib/common'
 import { dateTime, feedbackLink, forget, recent, urlFor, currentKey, type Visit } from '@/lib/client'
 import { Copy, Modal, Spinner } from './ui'
 import { InfoPage } from './support'
+const Demo = lazy(() => import('./demo'))
+const Promote = lazy(() => import('./share'))
 const Room = lazy(() => import('./room'))
 const Mask = lazy(() => import('./mask'))
 const Compare = lazy(() => import('./compare'))
@@ -99,10 +103,20 @@ function Hub() {
       </section>
       <div className="row between shelf-head">
         <h2>全部工具</h2>
-        <a className="text-link muted small" href="/privacy">
-          <ShieldCheck />
-          使用与隐私
-        </a>
+        <div className="shelf-links">
+          <a className="text-link small" href="/try">
+            <CirclePlay />
+            试用示例
+          </a>
+          <a className="text-link small" href="/share">
+            <Share2 />
+            分享
+          </a>
+          <a className="text-link muted small shelf-privacy" href="/privacy">
+            <ShieldCheck />
+            使用与隐私
+          </a>
+        </div>
       </div>
       <div className="shelf">
         {order.map((key) => {
@@ -188,7 +202,13 @@ export default function Shop({ page }: { page: Screen }) {
               <History />
               最近使用
             </button>
-            <a href={github} target="_blank" rel="noreferrer" className="source" aria-label="GitHub 仓库">
+            <a
+              href={github}
+              target="_blank"
+              rel="noreferrer"
+              className="source"
+              aria-label="GitHub 仓库"
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
                 <path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.1c-3.06.66-3.71-1.3-3.71-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.68.08-.67.08-.67 1.11.08 1.69 1.14 1.69 1.14.98 1.68 2.58 1.2 3.21.92.1-.71.39-1.2.7-1.47-2.44-.27-5.01-1.22-5.01-5.43 0-1.2.43-2.18 1.14-2.95-.11-.28-.49-1.4.11-2.91 0 0 .93-.29 3.03 1.13a10.6 10.6 0 0 1 5.51 0c2.1-1.42 3.02-1.13 3.02-1.13.6 1.51.22 2.63.11 2.91.72.77 1.14 1.75 1.14 2.95 0 4.23-2.57 5.15-5.02 5.43.4.34.75 1.01.75 2.04v3.04c0 .29.2.64.76.53A11 11 0 0 0 12 1Z" />
               </svg>
@@ -213,6 +233,17 @@ export default function Shop({ page }: { page: Screen }) {
               </a>
               <span>/</span>
               <a href={'/' + tool}>{titleOf[tool]}</a>
+              {access === '' && (
+                <a
+                  className="text-link demo-entry"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={'/try?tool=' + tool}
+                >
+                  <CirclePlay />
+                  试用示例
+                </a>
+              )}
             </div>
             <ToolBoundary>
               <Suspense fallback={<SlowLoad />}>
@@ -235,6 +266,18 @@ export default function Shop({ page }: { page: Screen }) {
               </Suspense>
             </ToolBoundary>
           </>
+        ) : page === 'try' || page === 'share' ? (
+          <ToolBoundary>
+            <div className="breadcrumbs">
+              <a href="/">
+                <Layers3 />
+                全部工具
+              </a>
+              <span>/</span>
+              {titleOf[page]}
+            </div>
+            <Suspense fallback={<SlowLoad />}>{page === 'try' ? <Demo /> : <Promote />}</Suspense>
+          </ToolBoundary>
         ) : (
           <InfoPage page={page} />
         )}
@@ -249,8 +292,9 @@ export default function Shop({ page }: { page: Screen }) {
           </a>
         </div>
         <div className="row">
-          {here && page !== 'inbox' && (
-            <Copy value={here} className="link-button" label={tool ? '复制工具地址' : '分享顺手铺'} />
+          {here && tool && <Copy value={here} className="link-button" label="复制工具地址" />}
+          {page !== 'inbox' && page !== 'share' && (
+            <a href={tool ? '/share?tool=' + tool : '/share'}>分享顺手铺</a>
           )}
           <a href={feedbackLink(tool || 'home')}>意见反馈</a>
         </div>

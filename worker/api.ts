@@ -329,12 +329,24 @@ export async function api(req: Request, env: Cloudflare.Env, wait: (p: Promise<u
         check(a.item, '请选择一条反馈。')
         await db.prepare('DELETE FROM feedback WHERE id=?').bind(a.item).run()
       }
-      const prev = z.number().int().optional().parse(a.data) ?? now + 1
+      // New clients page by (time, id) so simultaneous submissions never fall between pages.
+      // Numeric cursors remain valid for older browser sessions.
+      const page = z
+        .union([
+          z.number().int(),
+          z.object({ created: z.number().int(), id: z.string().regex(/^[a-f0-9]{20}$/) }),
+        ])
+        .optional()
+        .parse(a.data)
+      const prev = typeof page === 'object' ? page.created : (page ?? now + 1)
+      const cursor = typeof page === 'object' ? page.id : ''
       const notes = await db
-        .prepare('SELECT * FROM feedback WHERE created>=? AND created<? ORDER BY created DESC LIMIT 100')
-        .bind(now - 90 * DAY, prev)
+        .prepare(
+          'SELECT id,tool,category,message,created FROM feedback WHERE created>=? AND (created<? OR (created=? AND id<?)) ORDER BY created DESC, id DESC LIMIT 101',
+        )
+        .bind(now - 90 * DAY, prev, prev, cursor)
         .all()
-      return json({ notes: notes.results })
+      return json({ notes: notes.results.slice(0, 100), more: notes.results.length > 100 })
     }
     if (a.op === 'create') {
       const kind = kindSchema.parse(a.kind)

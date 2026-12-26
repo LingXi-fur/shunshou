@@ -9,11 +9,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = (await params).tool as Screen
   if (!routes.includes(s)) return { title: '页面不存在', robots: { index: false } }
   const title = titleOf[s],
-    description = catalog[s as Tool]?.desc
+    description =
+      s === 'try'
+        ? '用示例投票、约时间或给截图打码，无需创建房间。'
+        : s === 'share'
+          ? '复制可转发的介绍，保存顺手铺二维码海报。'
+          : catalog[s as Tool]?.desc
   return {
     title,
     description,
-    robots: { index: tools.includes(s as Tool) },
+    robots: { index: tools.includes(s as Tool) || s === 'try' || s === 'share' },
     openGraph: {
       images: [{ url: '/share.png', width: 1200, height: 630, alt: '顺手铺 · 网页便利店' }],
       title: title + ' · 顺手铺',

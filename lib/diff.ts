@@ -1,5 +1,5 @@
+import { engineRoot } from '@/lib/hosting'
 import { diffChars, diffLines } from 'diff'
-import { unzipSync } from 'fflate'
 import { ext, MB } from './common'
 
 const maxText = 75000
@@ -10,11 +10,11 @@ const checkLength = (v: string) => {
 }
 async function fromPDF(buf: ArrayBuffer) {
   const pdf = await import('pdfjs-dist')
-  pdf.GlobalWorkerOptions.workerSrc = '/engine/pdf.worker.min.mjs'
+  pdf.GlobalWorkerOptions.workerSrc = engineRoot() + '/pdf.worker.min.mjs'
   const task = pdf.getDocument({
     data: new Uint8Array(buf),
     useWasm: false,
-    cMapUrl: location.origin + '/engine/cmaps/',
+    cMapUrl: engineRoot() + '/cmaps/',
     cMapPacked: true,
     disableFontFace: true,
   })
@@ -42,7 +42,8 @@ async function fromPDF(buf: ArrayBuffer) {
     await task.destroy()
   }
 }
-function fromDocx(buf: ArrayBuffer) {
+async function fromDocx(buf: ArrayBuffer) {
+  const { unzipSync } = await import('fflate')
   let total = 0
   const entries = unzipSync(new Uint8Array(buf), {
     filter: (f) => {
@@ -71,7 +72,7 @@ export async function readDocument(file: File) {
   const type = ext(file.name),
     raw = await file.arrayBuffer()
   if (type === 'pdf') return checkLength(await fromPDF(raw))
-  if (type === 'docx') return checkLength(fromDocx(raw))
+  if (type === 'docx') return checkLength(await fromDocx(raw))
   if (
     !['txt', 'md', 'csv', 'json', 'log', 'ts', 'js', 'css', 'py', 'xml', 'html', 'yml', 'tsv'].includes(
       type,
